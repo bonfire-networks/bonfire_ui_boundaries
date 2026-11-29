@@ -6,9 +6,9 @@
             GA
         </div> --}
         <div class="flex flex-col ml-4">
-          <h3 class="type-title text-base-content opacity-80">{e(@circle, :named, :name, nil) || e(@circle, :stereotyped, :named, :name, nil) ||
+          <h3 class="type-title text-base-content">{e(@circle, :named, :name, nil) || e(@circle, :stereotyped, :named, :name, nil) ||
               l("Untitled circle")}</h3>
-          {!-- <p class="mt-1 text-base font-regular text-base-content opacity-80">This is a sample description to help remember what this circle is about.</p> --}
+          {!-- <p class="mt-1 text-base font-normal text-base-content">This is a sample description to help remember what this circle is about.</p> --}
           <div :if={!e(@circle, :stereotyped, nil)} class="flex items-center mt-3 space-x-3">
             <button
               :on-click="Bonfire.Boundaries.Circles:circle_delete"
@@ -21,7 +21,7 @@
   </div>
   <div class="mt-8">
     <div class="block" x-cloak x-data="{ adding: false, removing: false }">
-      <h3 class="mb-2 font-sm text-medium text-base-content opacity-80">Circle Members</h3>
+      <h3 class="mb-2 font-sm text-medium text-base-content">Circle Members</h3>
       <div class="relative overflow-hidden border rounded-box drag_drop__container__to">
         <form :on-change={if !@read_only, do: "Bonfire.Boundaries.Circles:circle_edit"}>
           <input type="hidden" name="circle[id]" value={e(@circle, :id, "")}>
@@ -92,7 +92,7 @@
       </div>
 
       <div :if={!@read_only}>
-        <h3 class="mt-4 mb-2 font-sm text-medium text-base-content opacity-80">Suggestions</h3>
+        <h3 class="mt-4 mb-2 font-sm text-medium text-base-content">Suggestions</h3>
         <div class="relative overflow-hidden border rounded-box drag_drop__container__from">
           <ul
             id="circle_suggestions"

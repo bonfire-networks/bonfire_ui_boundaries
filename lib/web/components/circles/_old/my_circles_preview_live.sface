@@ -12,7 +12,7 @@
     <div class="">
       <ul role="list" class="flex flex-col gap-2 p-3">
         {#for circle <- e(@circles, [])}
-          <li class="rounded-md bg-fill">
+          <li class="rounded-box bg-fill">
             <LinkLive class="block rounded-selector hover:bg-fill" to={~p"/boundaries/circle/" <> id(circle)}>
               <div class="flex items-center gap-3 p-3">
                 <#Icon iconify="ph:circle-duotone" class="size-5 text-muted" />

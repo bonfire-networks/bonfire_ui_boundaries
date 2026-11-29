@@ -313,6 +313,14 @@
         </div>
       </section>
 
+      {#for module <- Bonfire.UI.Boundaries.CircleSettingsModule.components()}
+        <StatefulComponent
+          module={module}
+          id={"#{@id}-settings-#{module}-#{id(@selected_circle)}"}
+          circle={@selected_circle}
+        />
+      {/for}
+
       <section
         class="mx-5 mt-6 flex flex-col gap-3 border-t-hair border-divider py-5 sm:mx-6 sm:flex-row sm:items-center sm:justify-between"
         aria-labelledby={"#{@id}-people-title"}

@@ -27,7 +27,7 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   prop object_id, :string, default: nil
   prop acl_subject_verb_grants, :any, default: nil
 
-  # the composer type's own section (eg. "Who can attend" for events), from its `smart_input_policy/3`: a map with `section` (`title`, and `options` with `id`, `label`, `description`, `selected?`)
+  # the composer type's own section (eg. "Who can attend" for events), from its `smart_input_policy/3`: a map with `section` (`title`, and `options` with `id`, `label`, `description`, `selected?`), and optionally `extra_sections` (a list of the same shape with an `id` each, whose choice is sent with `section: id`)
   prop type_policy, :any, default: nil
 
   # Display control

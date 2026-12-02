@@ -61,6 +61,34 @@
         </label>
       </div>
     </section>
+    {!-- further sections of the type's own, beside the first: each has its own `id`, and its choice is sent with it --}
+    <section
+      :for={extra <- e(@type_policy, :extra_sections, [])}
+      data-role={extra.id <> "_section"}
+      aria-labelledby={@id <> "_" <> extra.id <> "_section"}
+      class="mb-4"
+    >
+      <h3 id={@id <> "_" <> extra.id <> "_section"} class="mb-2 text-sm font-bold">{extra.title}</h3>
+      <div class="flex flex-col divide-y divide-divider rounded-box border border-divider overflow-hidden">
+        <label :for={option <- extra.options} class="flex items-center gap-3 p-2 min-h-11 cursor-pointer">
+          <input
+            type="radio"
+            name={@id <> "_" <> extra.id <> "_section"}
+            class="radio radio-primary radio-sm shrink-0 focus-ring"
+            data-type-policy-section={option.id}
+            checked={option.selected?}
+            phx-click="Bonfire.UI.Common.SmartInput:select_type_policy"
+            phx-value-section={extra.id}
+            phx-value-choice={option.id}
+            phx-target="#smart_input"
+          />
+          <span class="flex min-w-0 flex-col">
+            <span class="text-sm font-medium text-base-content">{option.label}</span>
+            <span :if={option.description} class="text-xs text-muted">{option.description}</span>
+          </span>
+        </label>
+      </div>
+    </section>
     <Bonfire.UI.Boundaries.PerActionDefaultsLive
       state={@per_action_state}
       parent_id={@id}

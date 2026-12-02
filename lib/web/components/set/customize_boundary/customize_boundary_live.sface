@@ -32,6 +32,35 @@
         />
       </div>
     {/if}
+    <section
+      :if={e(@type_policy, :section, nil)}
+      data-role="type_policy_section"
+      aria-labelledby={@id <> "_type_policy_section"}
+      class="mb-4"
+    >
+      <h3 id={@id <> "_type_policy_section"} class="mb-2 text-sm font-bold">{@type_policy.section.title}</h3>
+      <div class="flex flex-col divide-y divide-divider rounded-box border border-divider overflow-hidden">
+        <label
+          :for={option <- @type_policy.section.options}
+          class="flex items-center gap-3 p-2 min-h-11 cursor-pointer"
+        >
+          <input
+            type="radio"
+            name={@id <> "_type_policy_section"}
+            class="radio radio-primary radio-sm shrink-0 focus-ring"
+            data-type-policy-section={option.id}
+            checked={option.selected?}
+            phx-click="Bonfire.UI.Common.SmartInput:select_type_policy"
+            phx-value-choice={option.id}
+            phx-target="#smart_input"
+          />
+          <span class="flex min-w-0 flex-col">
+            <span class="text-sm font-medium text-base-content">{option.label}</span>
+            <span :if={option.description} class="text-xs text-muted">{option.description}</span>
+          </span>
+        </label>
+      </div>
+    </section>
     <Bonfire.UI.Boundaries.PerActionDefaultsLive
       state={@per_action_state}
       parent_id={@id}

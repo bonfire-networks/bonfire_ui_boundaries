@@ -27,6 +27,9 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   prop object_id, :string, default: nil
   prop acl_subject_verb_grants, :any, default: nil
 
+  # the composer type's own section (eg. "Who can attend" for events), from its `smart_input_policy/3`: a map with `section` (`title`, and `options` with `id`, `label`, `description`, `selected?`)
+  prop type_policy, :any, default: nil
+
   # Display control
   # composer "Custom boundaries" panel: skips the general audience (chosen in the visibility picker) and saves as "Done"
   prop permissions_only, :boolean, default: false

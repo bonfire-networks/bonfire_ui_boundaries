@@ -17,6 +17,7 @@
     to_boundaries={@to_boundaries}
     verb_permissions={@verb_permissions}
     setting_boundaries={@setting_boundaries}
+    type_policy={@type_policy}
     hide_custom={!module_enabled?(Bonfire.UI.Boundaries.SetBoundariesLive, @__context__)}
   />
   <:open_btn>

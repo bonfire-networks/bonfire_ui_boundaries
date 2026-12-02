@@ -8,4 +8,7 @@ defmodule Bonfire.UI.Boundaries.CustomBoundaryButtonLive do
   prop to_boundaries, :any, default: []
   prop verb_permissions, :any, default: %{}
   prop setting_boundaries, :atom, default: nil
+
+  @doc "The composer type's own policy (`smart_input_policy/3`), whose `section` the modal shows above the per-action rules."
+  prop type_policy, :any, default: nil
 end

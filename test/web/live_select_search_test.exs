@@ -211,6 +211,26 @@ defmodule Bonfire.UI.Boundaries.LiveSelectSearchTest do
     end
   end
 
+  describe "page title of an already loaded CircleMembersLive" do
+    test "shows the circle's name when no title is given, and \"Circle\" when it has none" do
+      socket = fake_socket(%{loaded: true, circle: %{named: %{name: "besties"}}})
+      socket = %{socket | transport_pid: self()}
+
+      assert {:ok, _} = Bonfire.UI.Boundaries.CircleMembersLive.update(%{}, socket)
+      assert_received {:assign, assigns}
+      assert Map.new(assigns)[:page_title] == "besties"
+
+      assert {:ok, _} =
+               Bonfire.UI.Boundaries.CircleMembersLive.update(%{}, %{
+                 socket
+                 | assigns: Map.put(socket.assigns, :circle, %{})
+               })
+
+      assert_received {:assign, assigns}
+      assert Map.new(assigns)[:page_title] == "Circle"
+    end
+  end
+
   defp fake_socket(assigns \\ %{}) do
     %Phoenix.LiveView.Socket{}
     |> Phoenix.Component.assign(:__context__, %{current_user: assigns[:current_user]})

@@ -43,23 +43,19 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
   end
 
   def update(assigns, %{assigns: %{loaded: true} = socket_assigns} = socket) do
-    # When already loaded, we still need to update the page_title if a new title is provided
+    # When already loaded, we still update the page_title: the title given, else the one already set, else the circle's name
     title_from_assigns = e(assigns, :title, nil)
+    circle = e(socket_assigns, :circle, nil)
 
-    if title_from_assigns do
-      # Get the circle from socket assigns
-      circle = e(socket_assigns, :circle, nil)
+    final_title =
+      title_from_assigns ||
+        e(socket_assigns, :title, nil) ||
+        e(circle, :named, :name, nil) ||
+        e(circle, :stereotyped, :named, :name, nil) ||
+        l("Circle")
 
-      # Update page_title with the new title
-      final_title =
-        title_from_assigns ||
-          e(circle, :named, :name, nil) ||
-          e(circle, :stereotyped, :named, :name, nil) ||
-          l("Circle")
-
-      if socket_connected?(socket),
-        do: send_self(page_title: final_title)
-    end
+    if socket_connected?(socket),
+      do: send_self(page_title: final_title)
 
     {
       :ok,

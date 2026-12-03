@@ -23,18 +23,22 @@ defmodule Bonfire.UI.Boundaries.EditCircleLive do
 
       # TODO: handle pagination
       followed =
-        Bonfire.Social.Graph.Follows.list_my_followed(current_user_required!(assigns),
-          paginate: false,
-          exclude_ids: member_ids
+        maybe_apply(
+          Bonfire.Social.Graph.Follows,
+          :list_my_followed,
+          [current_user_required!(assigns), [paginate: false, exclude_ids: member_ids]],
+          fallback_return: []
         )
 
       already_seen_ids = member_ids ++ Enum.map(followed, & &1.edge.object_id)
 
       # |> debug
       followers =
-        Bonfire.Social.Graph.Follows.list_my_followers(current_user_required!(assigns),
-          paginate: false,
-          exclude_ids: already_seen_ids
+        maybe_apply(
+          Bonfire.Social.Graph.Follows,
+          :list_my_followers,
+          [current_user_required!(assigns), [paginate: false, exclude_ids: already_seen_ids]],
+          fallback_return: []
         )
 
       # |> debug

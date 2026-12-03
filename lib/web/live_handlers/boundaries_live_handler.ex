@@ -16,49 +16,6 @@ defmodule Bonfire.Boundaries.LiveHandler do
     {:noreply, preview(socket, id, username)}
   end
 
-  def preview(socket, id, username) do
-    current_user = current_user(socket)
-
-    boundaries =
-      Enum.map(
-        List.wrap(assigns(socket)[:boundary_preset] || assigns(socket)[:to_boundaries] || []),
-        fn
-          {slug, _} -> slug
-          slug -> slug
-        end
-      )
-
-    opts = [
-      preview_for_id: id,
-      boundary: e(boundaries, "mentions"),
-      to_circles: e(assigns(socket), :to_circles, []),
-      context_id: e(assigns(socket), :context_id, nil)
-      # TODO: also calculate mentions from current draft text to take those into account in boundary calculation
-      # mentions: [],
-      # reply_to_id: e(assigns(socket), :reply_to_id, nil),
-    ]
-
-    with {:ok, verbs} <-
-           Bonfire.Boundaries.Acls.preview(current_user, opts)
-           |> debug("preview") do
-      role_name =
-        case Bonfire.Boundaries.Roles.preset_boundary_role_from_acl(verbs) do
-          {_role_atom, role_name, _permissions} -> role_name
-          _ -> nil
-        end
-
-      socket
-      |> assign(
-        role_name: role_name,
-        preview_boundary_for_username: username,
-        preview_boundary_for_id: id || :guests,
-        preview_boundary_verbs: verbs
-      )
-
-      # |> push_event("change", "#smart_input")
-    end
-  end
-
   def handle_event("set_default_boundary", %{"id" => id, "scope" => scope} = _params, socket) do
     # Persist to the same path that `Bonfire.Boundaries.Presets.default_boundaries/1`
     # and the settings UI both read from — otherwise the click saves a value
@@ -731,6 +688,49 @@ defmodule Bonfire.Boundaries.LiveHandler do
 
       e ->
         error(e)
+    end
+  end
+
+  def preview(socket, id, username) do
+    current_user = current_user(socket)
+
+    boundaries =
+      Enum.map(
+        List.wrap(assigns(socket)[:boundary_preset] || assigns(socket)[:to_boundaries] || []),
+        fn
+          {slug, _} -> slug
+          slug -> slug
+        end
+      )
+
+    opts = [
+      preview_for_id: id,
+      boundary: e(boundaries, "mentions"),
+      to_circles: e(assigns(socket), :to_circles, []),
+      context_id: e(assigns(socket), :context_id, nil)
+      # TODO: also calculate mentions from current draft text to take those into account in boundary calculation
+      # mentions: [],
+      # reply_to_id: e(assigns(socket), :reply_to_id, nil),
+    ]
+
+    with {:ok, verbs} <-
+           Bonfire.Boundaries.Acls.preview(current_user, opts)
+           |> debug("preview") do
+      role_name =
+        case Bonfire.Boundaries.Roles.preset_boundary_role_from_acl(verbs) do
+          {_role_atom, role_name, _permissions} -> role_name
+          _ -> nil
+        end
+
+      socket
+      |> assign(
+        role_name: role_name,
+        preview_boundary_for_username: username,
+        preview_boundary_for_id: id || :guests,
+        preview_boundary_verbs: verbs
+      )
+
+      # |> push_event("change", "#smart_input")
     end
   end
 

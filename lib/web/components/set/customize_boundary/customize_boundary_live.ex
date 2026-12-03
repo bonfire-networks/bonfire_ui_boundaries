@@ -480,25 +480,6 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
     Bonfire.Boundaries.VerbGrants.reconstruct_verb_permissions(to_circles, exclude_circles)
   end
 
-  def handle_event(
-        "toggle_action_allowed",
-        %{"action" => action_key, "allowed" => allowed?},
-        socket
-      ) do
-    {verbs, current_verbs} = action_context(socket, action_key)
-    preset_boundary = e(assigns(socket), :preset_boundary, nil)
-
-    {updated_verbs, grants} =
-      apply_action_toggle(allowed?, preset_boundary, verbs, current_verbs)
-
-    socket =
-      socket
-      |> assign(:verb_permissions, persist_grants(socket, updated_verbs, grants))
-      |> assign_per_action_state()
-
-    {:noreply, socket}
-  end
-
   @doc """
   Returns `{updated_verb_permissions, grants}` for a per-action toggle. `grants`
   is the list of `{circle_id, verb, value}` tuples to persist.
@@ -533,6 +514,25 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   defp toggle_targets(false, preset_boundary, verbs) do
     {"nobody",
      Bonfire.UI.Boundaries.PerActionDefaultsLive.preset_block_circle_ids(preset_boundary, verbs)}
+  end
+
+  def handle_event(
+        "toggle_action_allowed",
+        %{"action" => action_key, "allowed" => allowed?},
+        socket
+      ) do
+    {verbs, current_verbs} = action_context(socket, action_key)
+    preset_boundary = e(assigns(socket), :preset_boundary, nil)
+
+    {updated_verbs, grants} =
+      apply_action_toggle(allowed?, preset_boundary, verbs, current_verbs)
+
+    socket =
+      socket
+      |> assign(:verb_permissions, persist_grants(socket, updated_verbs, grants))
+      |> assign_per_action_state()
+
+    {:noreply, socket}
   end
 
   # "Allow for some people" on an action that's off: shows its exception circles without touching its toggle
@@ -645,6 +645,77 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
     end
   end
 
+  # Handle LiveSelect user selection - dynamic field names
+  def handle_event(
+        "change",
+        %{"_target" => ["multi_select", field_name], "multi_select" => multi_select_data} =
+          params,
+        socket
+      )
+      when is_map_key(multi_select_data, field_name) and
+             is_list(:erlang.map_get(field_name, multi_select_data)) do
+    debug(params, "LiveSelect user selection")
+    user_data = multi_select_data[field_name]
+    selected_users = decode_selected_users(user_data)
+    {:noreply, assign(socket, :selected_users, selected_users)}
+  end
+
+  def handle_event(
+        "change",
+        %{
+          "_target" => ["multi_select", "customize_boundary_live_empty_selection"],
+          "multi_select" => %{
+            "_unused_customize_boundary_live_text_input" => "",
+            "customize_boundary_live_empty_selection" => "",
+            "customize_boundary_live_text_input" => ""
+          }
+        } = _params,
+        socket
+      ) do
+    {:noreply, socket}
+  end
+
+  # Handle LiveSelect clear selection - dynamic field names
+  def handle_event(
+        "change",
+        %{"_target" => ["multi_select", field_name], "multi_select" => multi_select_data} =
+          params,
+        socket
+      )
+      when is_map_key(multi_select_data, field_name) do
+    case {String.ends_with?(field_name, "_empty_selection"), multi_select_data[field_name]} do
+      {true, ""} ->
+        debug(params, "LiveSelect clearing selection")
+        {:noreply, handle_clear_users(socket)}
+
+      _ ->
+        debug(params, "Unhandled clear event")
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("change", params, socket) do
+    debug(params, "Unhandled change event")
+    {:noreply, socket}
+  end
+
+  # Handle search autocomplete from LiveSelect (via LiveHandlers or directly)
+  def handle_event("live_select_change", %{"id" => live_select_id, "text" => search}, socket)
+      when is_binary(search) do
+    debug(search, "LiveSelect autocomplete search")
+    handle_user_search(search, live_select_id, socket)
+  end
+
+  # Fallback handler for live_select_change without id field
+  def handle_event("live_select_change", %{"text" => search} = params, socket)
+      when is_binary(search) do
+    debug(params, "LiveSelect autocomplete search (fallback - constructing ID)")
+    # Try to construct the component ID as fallback
+    parent_id = e(assigns(socket), :parent_id, nil) || "customize_boundary_live"
+    live_select_id = "multi_select_#{parent_id}_live_select_component"
+    handle_user_search(search, live_select_id, socket)
+  end
+
   defp handle_verb_update(socket, circle_id, verb, verb_value) do
     # Get current verb permissions (stored as map of maps: %{verb => %{circle_id => value}})
     current_verbs = e(assigns(socket), :verb_permissions, %{})
@@ -727,77 +798,6 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
       :cannot -> false
       nil -> nil
     end
-  end
-
-  # Handle LiveSelect user selection - dynamic field names
-  def handle_event(
-        "change",
-        %{"_target" => ["multi_select", field_name], "multi_select" => multi_select_data} =
-          params,
-        socket
-      )
-      when is_map_key(multi_select_data, field_name) and
-             is_list(:erlang.map_get(field_name, multi_select_data)) do
-    debug(params, "LiveSelect user selection")
-    user_data = multi_select_data[field_name]
-    selected_users = decode_selected_users(user_data)
-    {:noreply, assign(socket, :selected_users, selected_users)}
-  end
-
-  def handle_event(
-        "change",
-        %{
-          "_target" => ["multi_select", "customize_boundary_live_empty_selection"],
-          "multi_select" => %{
-            "_unused_customize_boundary_live_text_input" => "",
-            "customize_boundary_live_empty_selection" => "",
-            "customize_boundary_live_text_input" => ""
-          }
-        } = _params,
-        socket
-      ) do
-    {:noreply, socket}
-  end
-
-  # Handle LiveSelect clear selection - dynamic field names
-  def handle_event(
-        "change",
-        %{"_target" => ["multi_select", field_name], "multi_select" => multi_select_data} =
-          params,
-        socket
-      )
-      when is_map_key(multi_select_data, field_name) do
-    case {String.ends_with?(field_name, "_empty_selection"), multi_select_data[field_name]} do
-      {true, ""} ->
-        debug(params, "LiveSelect clearing selection")
-        {:noreply, handle_clear_users(socket)}
-
-      _ ->
-        debug(params, "Unhandled clear event")
-        {:noreply, socket}
-    end
-  end
-
-  def handle_event("change", params, socket) do
-    debug(params, "Unhandled change event")
-    {:noreply, socket}
-  end
-
-  # Handle search autocomplete from LiveSelect (via LiveHandlers or directly)
-  def handle_event("live_select_change", %{"id" => live_select_id, "text" => search}, socket)
-      when is_binary(search) do
-    debug(search, "LiveSelect autocomplete search")
-    handle_user_search(search, live_select_id, socket)
-  end
-
-  # Fallback handler for live_select_change without id field
-  def handle_event("live_select_change", %{"text" => search} = params, socket)
-      when is_binary(search) do
-    debug(params, "LiveSelect autocomplete search (fallback - constructing ID)")
-    # Try to construct the component ID as fallback
-    parent_id = e(assigns(socket), :parent_id, nil) || "customize_boundary_live"
-    live_select_id = "multi_select_#{parent_id}_live_select_component"
-    handle_user_search(search, live_select_id, socket)
   end
 
   # Handle search from LiveHandlers delegation with field info

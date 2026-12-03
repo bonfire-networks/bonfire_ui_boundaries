@@ -14,8 +14,11 @@ defmodule Bonfire.UI.Boundaries.SetBoundariesButtonLive do
   prop context_group, :any, default: nil
   prop event_target, :any, default: nil
 
-  def topic_name(topic),
-    do: Bonfire.Classify.Web.Preview.CategoryLive.name(topic, l("Topic"))
+  def topic_name(topic) do
+    maybe_apply(Bonfire.Classify.Web.Preview.CategoryLive, :name, [topic, l("Topic")],
+      fallback_return: l("Topic")
+    )
+  end
 
   def clone_context(to_boundaries) do
     case to_boundaries do

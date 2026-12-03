@@ -86,7 +86,11 @@ defmodule Bonfire.UI.Boundaries.AudiencePickerLive do
 
   def visible_topics(_, _), do: []
 
-  def topic_name(topic), do: Bonfire.Classify.Web.Preview.CategoryLive.name(topic, l("Topic"))
+  def topic_name(topic) do
+    maybe_apply(Bonfire.Classify.Web.Preview.CategoryLive, :name, [topic, l("Topic")],
+      fallback_return: l("Topic")
+    )
+  end
 
   # Filters the loaded audience metadata and circles, and searches joined groups the user may post in.
   defp search(socket, term) do
@@ -101,11 +105,12 @@ defmodule Bonfire.UI.Boundaries.AudiencePickerLive do
 
     circles = Enum.filter(socket.assigns.my_circles || [], &matches?.(e(&1, :named, :name, "")))
 
+    categories =
+      socket.assigns.mode == :destination && maybe_module(Bonfire.Classify.Categories, socket)
+
     groups =
-      if socket.assigns.mode == :destination and
-           module_enabled?(Bonfire.Classify.Categories, socket) and
-           not is_nil(current_user_id(socket)) do
-        Bonfire.Classify.Categories.list_joined_groups(
+      if categories && not is_nil(current_user_id(socket)) do
+        categories.list_joined_groups(
           current_user(socket),
           search: term,
           verbs: [:create],

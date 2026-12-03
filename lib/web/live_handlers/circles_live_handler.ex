@@ -40,9 +40,11 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     current_user = current_user(socket)
 
     results =
-      Bonfire.Me.Users.search(search,
-        current_user: current_user,
-        paginate: false
+      maybe_apply(
+        Bonfire.Me.Users,
+        :search,
+        [search, [current_user: current_user, paginate: false]],
+        fallback_return: []
       )
       |> prepare_results_for_multiselect()
       |> maybe_filter_current_user(socket)
@@ -61,8 +63,11 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
 
     with circle when not is_nil(circle) <- circle,
          {:ok, subject} <-
-           Bonfire.Federate.ActivityPub.AdapterUtils.resolve_uri(uri, current_user,
-             circle: circle
+           maybe_apply(
+             Bonfire.Federate.ActivityPub.AdapterUtils,
+             :resolve_uri,
+             [uri, current_user, [circle: circle]],
+             fallback_return: {:error, :not_found}
            ) do
       add_member(subject, socket)
     else
@@ -126,17 +131,6 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
 
   def handle_event("manager_show_create", _params, socket) do
     {:noreply, show_manager_create(socket)}
-  end
-
-  @doc "Shows the circle creation form from any manager entry point."
-  def show_manager_create(socket) do
-    assign(socket,
-      section: :create,
-      selected_circle: nil,
-      notice: nil,
-      error: nil,
-      form: manager_details_form(%{})
-    )
   end
 
   def handle_event("manager_show_detail", %{"circle_id" => circle_id}, socket) do
@@ -302,6 +296,17 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
        circles: e(assigns(socket), :circles, []) ++ edges,
        page_info: page_info
      )}
+  end
+
+  @doc "Shows the circle creation form from any manager entry point."
+  def show_manager_create(socket) do
+    assign(socket,
+      section: :create,
+      selected_circle: nil,
+      notice: nil,
+      error: nil,
+      form: manager_details_form(%{})
+    )
   end
 
   @doc "Loads the circles manager, optionally opening a specific editable circle."
@@ -709,6 +714,36 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     end
   end
 
+  # making someone an admin also sets their account's flag and checks the shared-profile and last-admin rules, so a pick on the admin circle opens that confirmation rather than adding them to the circle
+  def add_member(subject, %{assigns: %{is_admin_circle: true}} = socket) do
+    case maybe_apply(Bonfire.UI.Me.AdminRoleLive, :open_make_admin, [subject],
+           fallback_return: :error
+         ) do
+      :ok ->
+        {:noreply, socket}
+
+      other ->
+        error(other, "Could not open the confirmation to make them an admin")
+        {:noreply, assign_flash(socket, :error, l("Could not find that user."))}
+    end
+  end
+
+  def add_member(subject, socket) do
+    with id when is_binary(id) <- uid(subject),
+         current_user when not is_nil(current_user) <- current_user(socket),
+         {:ok, _} <- add_to_assigned_circle(id, current_user, socket) do
+      {:noreply,
+       socket
+       |> assign_flash(:info, l("Added to circle!"))
+       |> put_member(id, subject)}
+    else
+      other ->
+        error(other)
+
+        {:noreply, assign_flash(socket, :error, l("Could not add to circle"))}
+    end
+  end
+
   @doc "The scope to block or unblock in: the instance's list, as the signed-in user who acts, or their own. Never a scope taken from the page."
   def block_scope(scope, socket) do
     current_user = current_user(socket)
@@ -740,36 +775,6 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     if e(assigns, :scope, nil) == :instance_wide,
       do: [current_user: current_user, scope: :instance_wide],
       else: [current_user: current_user]
-  end
-
-  # making someone an admin also sets their account's flag and checks the shared-profile and last-admin rules, so a pick on the admin circle opens that confirmation rather than adding them to the circle
-  def add_member(subject, %{assigns: %{is_admin_circle: true}} = socket) do
-    case maybe_apply(Bonfire.UI.Me.AdminRoleLive, :open_make_admin, [subject],
-           fallback_return: :error
-         ) do
-      :ok ->
-        {:noreply, socket}
-
-      other ->
-        error(other, "Could not open the confirmation to make them an admin")
-        {:noreply, assign_flash(socket, :error, l("Could not find that user."))}
-    end
-  end
-
-  def add_member(subject, socket) do
-    with id when is_binary(id) <- uid(subject),
-         current_user when not is_nil(current_user) <- current_user(socket),
-         {:ok, _} <- add_to_assigned_circle(id, current_user, socket) do
-      {:noreply,
-       socket
-       |> assign_flash(:info, l("Added to circle!"))
-       |> put_member(id, subject)}
-    else
-      other ->
-        error(other)
-
-        {:noreply, assign_flash(socket, :error, l("Could not add to circle"))}
-    end
   end
 
   @doc "Shows `subject` in a circle members list (`CircleMembersLive`) that has just gained them, without reloading the list."

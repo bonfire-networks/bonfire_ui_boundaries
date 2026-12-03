@@ -113,7 +113,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
       # Force-logout all sessions for the blocked user's account
       with %{account_id: account_id} <-
              Bonfire.Common.Repo.get_by(Bonfire.Data.Identity.Accounted, id: id) do
-        Bonfire.Me.Users.LiveHandler.force_logout_account(account_id)
+        maybe_apply(Bonfire.Me.Users.LiveHandler, :force_logout_account, [account_id])
       end
 
       Bonfire.UI.Common.OpenModalLive.close()

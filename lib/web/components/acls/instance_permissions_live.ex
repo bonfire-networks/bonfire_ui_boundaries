@@ -23,6 +23,7 @@ defmodule Bonfire.UI.Boundaries.InstancePermissionsLive do
   def capability_label(:curate), do: l("Edit info & metadata")
   def capability_label(:configure), do: l("Configure the instance")
   def capability_label(:grant_roles), do: l("Grant roles & permissions")
+  def capability_label(key), do: key |> to_string() |> String.replace("_", " ")
 
   def capability_summary(:moderate),
     do: l("See flags, mediate disputes, and manage blocks, ghosts and silences")
@@ -38,7 +39,6 @@ defmodule Bonfire.UI.Boundaries.InstancePermissionsLive do
   def capability_summary(:grant_roles),
     do: l("Add, edit or remove boundaries and assign roles to others")
 
-  def capability_label(key), do: key |> to_string() |> String.replace("_", " ")
   def capability_summary(_key), do: ""
 
   def update(assigns, socket) do

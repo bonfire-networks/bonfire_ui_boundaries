@@ -1,7 +1,6 @@
 defmodule Bonfire.UI.Boundaries.AddToCircleWidgetLive do
   use Bonfire.UI.Common.Web, :stateful_component
   alias Bonfire.Boundaries.Circles
-  alias Bonfire.Boundaries.LiveHandler
 
   prop circles, :list, default: []
   prop user_id, :any, default: nil

@@ -287,7 +287,12 @@ defmodule Bonfire.UI.Boundaries.SetBoundariesLive do
       { [ {%{id: 1}, :can} ], [ {%{id: 2}, nil} ] }
 
   """
-  def maybe_partition_nil_permission_items(setting_boundaries, items, verb_permissions, verb_slug) do
+  def maybe_partition_nil_permission_items(
+        _setting_boundaries,
+        items,
+        verb_permissions,
+        verb_slug
+      ) do
     # if setting_boundaries == :create_object do
     #   # don't partition
     #   {[],

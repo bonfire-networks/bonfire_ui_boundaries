@@ -286,7 +286,7 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
   end
 
   #  special case needed for tests that don't go through live_select
-  def handle_event("multi_select", %{"data" => data, "text" => text}, socket) do
+  def handle_event("multi_select", %{"data" => data, "text" => _text}, socket) do
     debug(data, "multi_select_circle_live")
     LiveHandler.add_member(input_to_atoms(data), socket)
   end

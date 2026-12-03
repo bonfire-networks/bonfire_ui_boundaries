@@ -2,7 +2,6 @@ defmodule Bonfire.Boundaries.LiveHandler do
   use Bonfire.UI.Common.Web, :live_handler
   use Untangle
   # import Bonfire.Boundaries.Integration
-  alias Bonfire.Boundaries.Circles
   alias Bonfire.Boundaries.Acls
   alias Bonfire.Boundaries.Roles
   # alias Bonfire.Boundaries.Grants
@@ -135,7 +134,7 @@ defmodule Bonfire.Boundaries.LiveHandler do
     acl_create(attrs, socket)
   end
 
-  def handle_event("acl_validate", attrs, socket) do
+  def handle_event("acl_validate", _attrs, socket) do
     {:noreply, socket}
   end
 
@@ -496,7 +495,7 @@ defmodule Bonfire.Boundaries.LiveHandler do
     end
   end
 
-  def handle_event("role_create", %{"name" => name} = attrs, socket) do
+  def handle_event("role_create", %{"name" => _name} = attrs, socket) do
     current_user = current_user_required!(socket)
 
     scope =

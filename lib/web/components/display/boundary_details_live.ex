@@ -2,7 +2,6 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
   use Bonfire.UI.Common.Web, :stateless_component
   # TODO: make stateful?
 
-  alias Bonfire.Boundaries.LiveHandler
   alias Bonfire.Boundaries.Acls
   alias Bonfire.Boundaries.Roles
 
@@ -91,7 +90,7 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
 
   defp for_view_edit(_, _, boundary_preset, _), do: [boundary_preset: boundary_preset]
 
-  def list_object_boundaries_for_editing(object, current_user) do
+  def list_object_boundaries_for_editing(object, _current_user) do
     # TODO: move logic to contexts
 
     # TODO: query only custom per-object ACL (stereotype 7HECVST0MAC1F0RAN0BJECTETC) instead?

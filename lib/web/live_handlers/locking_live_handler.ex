@@ -22,7 +22,7 @@ defmodule Bonfire.Boundaries.Locking.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not lock"))}
     end
   end
@@ -38,7 +38,7 @@ defmodule Bonfire.Boundaries.Locking.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not unlock"))}
     end
   end

@@ -97,7 +97,7 @@ defmodule Bonfire.UI.Boundaries.TabledRolesLive do
 
             {role_name, verb_statuses}
 
-          other ->
+          _other ->
             {role_name, []}
         end
 

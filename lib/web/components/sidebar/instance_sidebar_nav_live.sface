@@ -1,12 +1,20 @@
 <div>
   <ul class="menu relative p-0 w-full mt-2">
-    <li class="w-full" :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :any_access?, [@__context__, ~w(circles roles acls acl ghosted silenced blocked)], fallback_return: false)}>
+    <li
+      class="w-full"
+      :if={maybe_apply(
+        Bonfire.UI.Me.InstanceSettings,
+        :any_access?,
+        [@__context__, ~w(circles roles acls acl ghosted silenced blocked)], fallback_return: false)}
+    >
       <details open class="w-full overflow-hidden">
         <summary class="relative font-medium uppercase text-xs pl-5 text-muted">
           <span>{l("Instance Boundaries")}</span>
         </summary>
 
-        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "circles"], fallback_return: nil)}>
+        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "circles"],
+          fallback_return: nil
+        )}>
           <LinkLive
             to={~p"/settings/instance/boundaries/circles"}
             class={["gap-3 py-1", "bg-primary/10": @selected_tab == "circles"]}
@@ -17,7 +25,9 @@
             <span class="font-normal text-base">{l("Instance Circles")}</span>
           </LinkLive>
         </li>
-        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "roles"], fallback_return: nil)}>
+        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "roles"],
+          fallback_return: nil
+        )}>
           <LinkLive
             to={~p"/settings/instance/boundaries/roles"}
             class={["gap-3 py-1", "bg-primary/10": @selected_tab == "roles"]}
@@ -50,7 +60,9 @@
             <span class="font-normal text-base">{l("Instance Permissions")}</span>
           </LinkLive>
         </li>
-        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "ghosted"], fallback_return: nil)}>
+        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "ghosted"],
+          fallback_return: nil
+        )}>
           <LinkLive
             to={~p"/settings/instance/boundaries/ghosted"}
             class={["gap-3 py-1", "bg-primary/10": @selected_tab == "ghosted"]}
@@ -61,7 +73,9 @@
             <span class="font-normal text-base">{l("Ghosted instance-wide")}</span>
           </LinkLive>
         </li>
-        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "silenced"], fallback_return: nil)}>
+        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "silenced"],
+          fallback_return: nil
+        )}>
           <LinkLive
             to={~p"/settings/instance/boundaries/silenced"}
             class={["gap-3 py-1", "bg-primary/10": @selected_tab == "silenced"]}
@@ -72,7 +86,9 @@
             <span class="font-normal text-base">{l("Silenced instance-wide")}</span>
           </LinkLive>
         </li>
-        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "blocked"], fallback_return: nil)}>
+        <li :if={maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [@__context__, "blocked"],
+          fallback_return: nil
+        )}>
           <LinkLive
             to={~p"/settings/instance/boundaries/blocked"}
             class={["gap-3 py-1", "bg-primary/10": @selected_tab == "blocked"]}

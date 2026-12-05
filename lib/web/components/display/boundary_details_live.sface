@@ -128,7 +128,6 @@
         x-show="!edit"
         type="button"
         x-on:click="edit = !edit"
-        type="button"
         class="btn btn-outline w-full btn-sm"
       >
         {l("Edit boundaries")}

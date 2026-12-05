@@ -164,19 +164,20 @@ defmodule Bonfire.UI.Boundaries.SetBoundariesLive do
   defp merge_verb_permission(_, :can), do: :can
   defp merge_verb_permission(existing, _), do: existing
 
+  # TODO: unused, nothing in the module or its template parses a verbs param
   # Helper function to parse verbs into a list of atoms consistently
-  defp parse_verbs(verbs) do
-    case verbs do
-      verbs_string when is_binary(verbs_string) ->
-        verbs_string |> String.split(",") |> Enum.map(&maybe_to_atom/1)
-
-      verb_list when is_list(verb_list) ->
-        Enum.map(verb_list, &maybe_to_atom/1)
-
-      single_verb ->
-        [maybe_to_atom(single_verb)]
-    end
-  end
+  # defp parse_verbs(verbs) do
+  #   case verbs do
+  #     verbs_string when is_binary(verbs_string) ->
+  #       verbs_string |> String.split(",") |> Enum.map(&maybe_to_atom/1)
+  #
+  #     verb_list when is_list(verb_list) ->
+  #       Enum.map(verb_list, &maybe_to_atom/1)
+  #
+  #     single_verb ->
+  #       [maybe_to_atom(single_verb)]
+  #   end
+  # end
 
   def set_clean_boundaries(to_boundaries, acl_id, name)
       when acl_id in @presets do

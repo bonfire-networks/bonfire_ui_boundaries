@@ -439,46 +439,51 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   #   end
   # end
 
+  # TODO: unused, its only caller is the commented-out preset-change code above
   # Detect if the preset boundary has changed
-  defp preset_changed?(current_preset, new_preset) do
-    current_preset != new_preset
-  end
+  # defp preset_changed?(current_preset, new_preset) do
+  #   current_preset != new_preset
+  # end
 
+  # TODO: unused, its only caller is the commented-out preset-change code above
   # Expand preset roles to individual verbs using existing Bonfire pattern
-  defp expand_preset_roles_to_verbs(circles_with_roles) do
-    Enum.flat_map(circles_with_roles, fn {circle, role} ->
-      # Use existing Bonfire pattern from scaffold/instance.ex
-      expanded_verbs = list_verbs_for_role(role)
-      Enum.map(expanded_verbs, fn {verb, _value} -> {circle, verb} end)
-    end)
-  end
+  # defp expand_preset_roles_to_verbs(circles_with_roles) do
+  #   Enum.flat_map(circles_with_roles, fn {circle, role} ->
+  #     # Use existing Bonfire pattern from scaffold/instance.ex
+  #     expanded_verbs = list_verbs_for_role(role)
+  #     Enum.map(expanded_verbs, fn {verb, _value} -> {circle, verb} end)
+  #   end)
+  # end
 
+  # TODO: unused, only expand_preset_roles_to_verbs (commented out) called it
   # Following the existing pattern from Bonfire.Boundaries.Scaffold.Instance
-  defp list_verbs_for_role(verbs) when is_list(verbs) or is_map(verbs), do: verbs
+  # defp list_verbs_for_role(verbs) when is_list(verbs) or is_map(verbs), do: verbs
+  #
+  # defp list_verbs_for_role(role) when is_atom(role) do
+  #   role_definition = Bonfire.Boundaries.Roles.get(role)
+  #
+  #   (role_definition
+  #    |> e(:can_verbs, [])
+  #    |> Enum.map(&{&1, true})) ++
+  #     (role_definition
+  #      |> e(:cannot_verbs, [])
+  #      |> Enum.map(&{&1, false}))
+  # end
 
-  defp list_verbs_for_role(role) when is_atom(role) do
-    role_definition = Bonfire.Boundaries.Roles.get(role)
-
-    (role_definition
-     |> e(:can_verbs, [])
-     |> Enum.map(&{&1, true})) ++
-      (role_definition
-       |> e(:cannot_verbs, [])
-       |> Enum.map(&{&1, false}))
-  end
-
+  # TODO: unused, its only caller is the commented-out preset-change code above
   # Merge preset defaults with custom overrides
-  defp merge_verb_permissions(preset_permissions, custom_permissions) do
-    Map.merge(preset_permissions, custom_permissions, fn _verb, preset_map, custom_map ->
-      Map.merge(preset_map, custom_map)
-    end)
-  end
+  # defp merge_verb_permissions(preset_permissions, custom_permissions) do
+  #   Map.merge(preset_permissions, custom_permissions, fn _verb, preset_map, custom_map ->
+  #     Map.merge(preset_map, custom_map)
+  #   end)
+  # end
 
-  defp reconstruct_from_circles(assigns) do
-    to_circles = e(assigns, :to_circles, [])
-    exclude_circles = e(assigns, :exclude_circles, [])
-    Bonfire.Boundaries.VerbGrants.reconstruct_verb_permissions(to_circles, exclude_circles)
-  end
+  # TODO: unused, its only caller is the commented-out preset-change code above
+  # defp reconstruct_from_circles(assigns) do
+  #   to_circles = e(assigns, :to_circles, [])
+  #   exclude_circles = e(assigns, :exclude_circles, [])
+  #   Bonfire.Boundaries.VerbGrants.reconstruct_verb_permissions(to_circles, exclude_circles)
+  # end
 
   @doc """
   Returns `{updated_verb_permissions, grants}` for a per-action toggle. `grants`

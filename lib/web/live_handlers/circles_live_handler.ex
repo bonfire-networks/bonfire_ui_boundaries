@@ -316,7 +316,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     current_user = current_user_required!(socket)
 
     case Circles.get_for_manager(circle_id, current_user,
-           current_account: current_account(socket)
+           current_account: current_account_or_id(socket)
          ) do
       {:ok, circle} ->
         circle = Map.put(circle, :encircles_count, Circles.count_members(circle_id))

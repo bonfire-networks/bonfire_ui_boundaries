@@ -5,7 +5,9 @@
       :if={maybe_apply(
         Bonfire.UI.Me.InstanceSettings,
         :any_access?,
-        [@__context__, ~w(circles roles acls acl ghosted silenced blocked)], fallback_return: false)}
+        [@__context__, ~w(circles roles acls acl ghosted silenced blocked)],
+        fallback_return: false
+      )}
     >
       <details open class="w-full overflow-hidden">
         <summary class="relative font-medium uppercase text-xs pl-5 text-muted">

@@ -47,7 +47,7 @@ defmodule Bonfire.UI.Boundaries.BoundariesLive do
     # |> IO.inspect
   end
 
-  defp nav_items(tab \\ nil)
+  # defp nav_items(tab)
 
   defp nav_items("instance"), do: declared_nav(Bonfire.UI.Me.InstanceSidebarSettingsNavLive)
 

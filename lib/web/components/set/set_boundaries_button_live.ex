@@ -1,5 +1,4 @@
 defmodule Bonfire.UI.Boundaries.SetBoundariesButtonLive do
-  alias Bonfire.Boundaries.LiveHandler
   use Bonfire.UI.Common.Web, :stateless_component
   use Bonfire.Common.Utils
 

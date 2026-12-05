@@ -383,7 +383,7 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   end
 
   # Load ACL verb permissions and extract users
-  defp load_acl_verb_permissions_and_users(assigns, socket) do
+  defp load_acl_verb_permissions_and_users(assigns, _socket) do
     acl_subject_verb_grants = e(assigns, :acl_subject_verb_grants, nil)
 
     if acl_subject_verb_grants && acl_subject_verb_grants != %{} do
@@ -778,7 +778,7 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   end
 
   # Handle boundary mode permission updates
-  defp update_boundary_mode_permissions(socket, updated_verbs) do
+  defp update_boundary_mode_permissions(_socket, updated_verbs) do
     # In non-ACL mode, send only the verb permissions to parent
     maybe_send_update(
       Bonfire.UI.Common.SmartInputContainerLive,

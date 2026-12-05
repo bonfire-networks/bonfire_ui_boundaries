@@ -288,7 +288,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not silence"))}
     end
   end
@@ -312,7 +312,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not unsilence"))}
     end
   end
@@ -339,7 +339,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not silence instance-wide"))}
     end
   end
@@ -362,7 +362,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not unsilence instance-wide"))}
     end
   end
@@ -385,7 +385,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not hide"))}
     end
   end
@@ -408,7 +408,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not unhide"))}
     end
   end
@@ -434,7 +434,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not hide this instance-wide"))}
     end
   end
@@ -456,7 +456,7 @@ defmodule Bonfire.Boundaries.Blocks.LiveHandler do
     else
       # This block will be executed if either of the unblock operations fails
       # You can handle errors here
-      error ->
+      _error ->
         {:noreply, assign_flash(socket, :error, l("Could not unhide this instance-wide"))}
     end
   end

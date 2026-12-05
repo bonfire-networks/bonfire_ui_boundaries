@@ -4,7 +4,6 @@ defmodule Bonfire.UI.Boundaries.AclLive do
   alias Bonfire.Boundaries.Grants
   alias Bonfire.Boundaries.LiveHandler
   # alias Bonfire.Boundaries.Integration
-  require Integer
 
   prop acl_id, :string, default: nil
   prop edit_circle_id, :string, default: nil

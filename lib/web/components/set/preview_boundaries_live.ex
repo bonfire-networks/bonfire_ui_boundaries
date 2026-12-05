@@ -92,7 +92,7 @@ defmodule Bonfire.UI.Boundaries.PreviewBoundariesLive do
             id: id,
             username: username
           },
-          "preview_boundaries_text_input" => text_input
+          "preview_boundaries_text_input" => _text_input
         } = _params,
         socket
       )

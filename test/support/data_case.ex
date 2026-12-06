@@ -15,7 +15,6 @@ defmodule Bonfire.UI.Boundaries.DataCase do
   """
 
   use ExUnit.CaseTemplate
-  import Bonfire.UI.Boundaries
 
   using do
     quote do

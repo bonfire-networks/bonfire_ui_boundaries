@@ -59,7 +59,9 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
 
     circle =
       e(assigns(socket), :circle, nil) ||
-        from_ok(Bonfire.Boundaries.Circles.get(circle_id, current_user: current_user))
+        from_ok(Bonfire.Boundaries.Circles.get(circle_id, current_user: current_user),
+          on_error: nil
+        )
 
     with circle when not is_nil(circle) <- circle,
          {:ok, subject} <-

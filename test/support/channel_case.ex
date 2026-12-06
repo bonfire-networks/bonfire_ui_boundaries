@@ -17,8 +17,6 @@ defmodule Bonfire.UI.Boundaries.ChannelCase do
 
   use ExUnit.CaseTemplate
 
-  import Bonfire.UI.Boundaries
-
   using do
     quote do
       # Import conveniences for testing with channels

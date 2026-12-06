@@ -5,6 +5,8 @@ defmodule Bonfire.UI.Boundaries.AclLive do
   alias Bonfire.Boundaries.LiveHandler
   # alias Bonfire.Boundaries.Integration
 
+  Settings.declare_instance_tab(:acl, access: [edit: :grant])
+
   prop acl_id, :string, default: nil
   prop edit_circle_id, :string, default: nil
   prop parent_back, :any, default: nil

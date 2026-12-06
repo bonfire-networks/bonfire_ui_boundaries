@@ -1,0 +1,11 @@
+<StatefulComponent
+  module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+  scope={:instance_wide}
+  id="blocks"
+  selected_tab="silenced"
+  name={l("Silenced instance-wide")}
+  title={l("People & instances silenced instance-wide")}
+  description={l(
+    "Silenced users and instances are hidden from feeds and notifications on this instance. They won't appear in posts, mentions, or messages, but can still see public content."
+  )}
+/>

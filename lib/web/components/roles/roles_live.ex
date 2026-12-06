@@ -2,6 +2,9 @@ defmodule Bonfire.UI.Boundaries.RolesLive do
   use Bonfire.UI.Common.Web, :stateful_component
   alias Bonfire.Boundaries.Roles
 
+  # role changes are saved as instance settings, which need `:configure`
+  Settings.declare_instance_tab(:roles, access: [edit: :configure, read: :assign])
+
   prop scope, :any, default: nil
   prop read_only, :boolean, default: false
   prop load_roles, :boolean, default: true

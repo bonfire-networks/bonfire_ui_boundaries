@@ -1,0 +1,11 @@
+<StatefulComponent
+  module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+  scope={:instance_wide}
+  id="blocks"
+  selected_tab="ghosted"
+  name={l("Ghosted instance-wide")}
+  title={l("People & instances ghosted instance-wide")}
+  description={l(
+    "Ghosted users and instances cannot see or interact with anyone on this instance. This is a stronger form of blocking where they are completely invisible to each other."
+  )}
+/>

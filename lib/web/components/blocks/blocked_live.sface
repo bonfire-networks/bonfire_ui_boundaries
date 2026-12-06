@@ -1,0 +1,11 @@
+<StatefulComponent
+  module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+  scope={:instance_wide}
+  id="blocks"
+  selected_tab="blocked"
+  name={l("Blocked instance-wide")}
+  title={l("People & instances blocked instance-wide")}
+  description={l(
+    "Blocked users and instances are completely blocked from this instance. This combines both silencing (they won't appear in feeds) and ghosting (mutual invisibility). This is the strongest form of blocking available."
+  )}
+/>

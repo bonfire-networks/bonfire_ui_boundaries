@@ -309,7 +309,6 @@ msgid "Blocked from the group"
 msgstr ""
 
 #: lib/web/components/blocks/blocked_live.sface:6
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:101
 #: lib/web/views/boundaries_live.sface:101
 #, elixir-autogen, elixir-format
 msgid "Blocked instance-wide"
@@ -336,7 +335,6 @@ msgstr ""
 msgid "Boundaries define and enforce rules that can be used to control access and permissions to content or functionality. A boundary preset can apply to one or more users and circles."
 msgstr ""
 
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:51
 #: lib/web/components/sidebar/sidebar_nav_live.sface:59
 #: lib/web/views/boundaries_live.ex:115
 #, elixir-autogen, elixir-format
@@ -1214,7 +1212,6 @@ msgid "Ghosted People & Instances"
 msgstr ""
 
 #: lib/web/components/blocks/ghosted_live.sface:6
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:75
 #: lib/web/views/boundaries_live.sface:93
 #, elixir-autogen, elixir-format
 msgid "Ghosted instance-wide"
@@ -1274,26 +1271,6 @@ msgstr ""
 #: lib/web/components/circles/circle_members_live.sface:186
 #, elixir-autogen, elixir-format
 msgid "Instance"
-msgstr ""
-
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:14
-#, elixir-autogen, elixir-format
-msgid "Instance Boundaries"
-msgstr ""
-
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:27
-#, elixir-autogen, elixir-format
-msgid "Instance Circles"
-msgstr ""
-
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:62
-#, elixir-autogen, elixir-format
-msgid "Instance Permissions"
-msgstr ""
-
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:40
-#, elixir-autogen, elixir-format
-msgid "Instance Roles"
 msgstr ""
 
 #: lib/web/components/profiles/profile_blocked_indicator.sface:14
@@ -1909,7 +1886,6 @@ msgid "Silenced People & Instances"
 msgstr ""
 
 #: lib/web/components/blocks/silenced_live.sface:6
-#: lib/web/components/sidebar/instance_sidebar_nav_live.sface:88
 #: lib/web/views/boundaries_live.sface:85
 #, elixir-autogen, elixir-format
 msgid "Silenced instance-wide"

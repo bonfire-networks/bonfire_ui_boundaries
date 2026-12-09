@@ -10,6 +10,19 @@ defmodule Bonfire.UI.Boundaries.SidebarCirclesLive do
     default: :disabled
   )
 
+  # read in this component's template
+  Settings.declare_key([:ui, :sidebar, :disable_collapsible],
+    category: :general,
+    name: l("Disable collapsible sidebar navigation"),
+    description:
+      l(
+        "When enabled, sidebar navigation sections (Feeds, Circles) are always expanded and cannot be collapsed."
+      ),
+    scopes: [:instance],
+    access: [read: :edit],
+    type: :boolean
+  )
+
   def update(assigns, %{assigns: %{circles: _}} = socket) do
     debug("already loaded")
 

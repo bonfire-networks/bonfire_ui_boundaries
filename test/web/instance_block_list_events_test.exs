@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Boundaries.InstanceBlockListEventsTest do
-  @moduledoc "Lifting an instance-wide block is for those who may block on the instance. The page shows its lists read-only to everyone else, but the list's `remove` event is sent by the browser, so the server has to refuse it."
+  @moduledoc "Lifting an instance-wide block is for those who may block on the instance. The instance settings tabs show the lists read-only to a mediator (`read: :mediate`), but the list's `remove` event is sent by the browser, so the server has to refuse it."
   use Bonfire.UI.Boundaries.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
   @moduletag :ui
 
@@ -7,7 +7,8 @@ defmodule Bonfire.UI.Boundaries.InstanceBlockListEventsTest do
 
   test "I cannot lift an instance-wide block when I am not allowed to block on the instance" do
     account = fake_account!()
-    me = fake_user!(account)
+    # may look at the list, as the tab declares, but not block
+    me = Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate)
     blocked = fake_user!(fake_account!())
 
     {:ok, _} = Blocks.block(blocked, :block, scope: :instance_wide, skip_boundary_check: true)
@@ -19,7 +20,7 @@ defmodule Bonfire.UI.Boundaries.InstanceBlockListEventsTest do
            "control: I may not block instance-wide"
 
     {:ok, view, _html} =
-      live(conn(user: me, account: account), "/settings/boundaries/instance_blocked")
+      live(conn(user: me, account: account), "/settings/instance/blocked")
 
     render_async(view)
 
@@ -34,7 +35,7 @@ defmodule Bonfire.UI.Boundaries.InstanceBlockListEventsTest do
   # the picked person arrives as the JSON the member search puts in the form
   defp add_to_silenced(account, user, target) do
     {:ok, view, _html} =
-      live(conn(user: user, account: account), "/settings/boundaries/instance_silenced")
+      live(conn(user: user, account: account), "/settings/instance/silenced")
 
     render_async(view)
 
@@ -54,7 +55,7 @@ defmodule Bonfire.UI.Boundaries.InstanceBlockListEventsTest do
     admin = fake_admin!(admin_account)
     by_admin = fake_user!(fake_account!())
     account = fake_account!()
-    me = fake_user!(account)
+    me = Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate)
     victim = fake_user!(fake_account!())
 
     add_to_silenced(admin_account, admin, by_admin)

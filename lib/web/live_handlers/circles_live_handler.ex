@@ -765,7 +765,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
       else: {:error, :not_permitted}
   end
 
-  # an allowlist is a stereotype circle, which is changed through `Allowlist`: the user's own, or the instance's with `:configure` on the instance
+  # an allowlist is a stereotype circle, which is changed through `Allowlist`: the user's own, or the instance's with `:block` on the instance
   defp add_to_assigned_circle(id, current_user, %{assigns: %{circle_type: :allow_them} = assigns}),
        do: Bonfire.Boundaries.Allowlist.allow(id, allowlist_opts(current_user, assigns))
 

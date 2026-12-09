@@ -15,9 +15,12 @@ defmodule Bonfire.UI.Boundaries.AllowlistLive do
 
     scope = e(assigns, :scope, nil)
 
+    # editable by whoever the tab declares above may change it, as `Bonfire.Boundaries.Allowlist` checks on the write
     read_only =
       scope == :instance_wide and
-        Bonfire.Boundaries.can?(context, :configure, :instance) != true
+        maybe_apply(Bonfire.UI.Me.InstanceSettings, :access, [context, :remote_allow_list],
+          fallback_return: nil
+        ) != :edit
 
     circle =
       case Bonfire.Boundaries.Allowlist.circle(

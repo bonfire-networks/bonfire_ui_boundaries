@@ -288,10 +288,10 @@ defmodule Bonfire.UI.Boundaries.ScopeAuthorizationTest do
       refute Allowlist.is_allowlisted?(target, :instance_wide)
     end
 
-    test "someone who may not configure the instance cannot change its allowlist, an admin can",
+    test "someone who may not block for the instance cannot change its allowlist, an admin can",
          %{me: me, admin: admin, target: target} do
-      refute Bonfire.Boundaries.can?(me, :configure, :instance),
-             "control: I may not configure the instance"
+      refute Bonfire.Boundaries.can?(me, :block, :instance),
+             "control: I may not block for the instance"
 
       assert {:error, _} = Allowlist.allow(target, current_user: me, scope: :instance_wide)
       refute Allowlist.is_allowlisted?(target, :instance_wide)

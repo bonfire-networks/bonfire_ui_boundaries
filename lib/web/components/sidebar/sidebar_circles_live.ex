@@ -12,7 +12,7 @@ defmodule Bonfire.UI.Boundaries.SidebarCirclesLive do
 
   # read in this component's template
   Settings.declare_key([:ui, :sidebar, :disable_collapsible],
-    category: :general,
+    category: :interface,
     name: l("Disable collapsible sidebar navigation"),
     description:
       l(

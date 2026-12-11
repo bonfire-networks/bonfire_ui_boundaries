@@ -815,10 +815,32 @@ defmodule Bonfire.Boundaries.LiveHandler do
     else
       {first_assigns, first_socket} = List.first(assigns_sockets)
 
+      current_user =
+        opts[:current_user] || current_user(first_assigns) || current_user(first_socket)
+
+      # the objects whose type declares the membership dimension (`:object_types` in the config of the extension that owns the type) have it loaded with their boundary, in the same query
+      membership_object_ids =
+        assigns_sockets
+        |> Enum.filter(fn {assigns, _socket} -> unloaded.(assigns) end)
+        |> Enum.map(fn {assigns, _socket} -> the_object(assigns) end)
+        |> Enum.filter(fn
+          %{__struct__: type} ->
+            :membership in Keyword.get(
+              Bonfire.Boundaries.Presets.object_type_config(type),
+              :dimensions,
+              []
+            )
+
+          _ ->
+            false
+        end)
+        |> Enum.map(&uid/1)
+        |> Enum.reject(&is_nil/1)
+        |> Enum.uniq()
+
       loaded =
-        Boundaries.boundaries_on_objects(
-          object_ids,
-          opts[:current_user] || current_user(first_assigns) || current_user(first_socket)
+        Boundaries.boundaries_on_objects(object_ids, current_user,
+          membership_object_ids: membership_object_ids
         )
 
       Enum.map(assigns_sockets, fn {assigns, socket} ->

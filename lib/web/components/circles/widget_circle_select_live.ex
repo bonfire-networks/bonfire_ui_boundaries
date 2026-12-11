@@ -34,7 +34,10 @@ defmodule Bonfire.UI.Boundaries.WidgetCircleSelectLive do
   defp options(context) do
     context
     |> current_user()
-    |> Bonfire.Boundaries.Circles.list_my_for_sidebar(exclude_stereotypes: true, exclude_built_ins: true)
+    |> Bonfire.Boundaries.Circles.list_my_for_sidebar(
+      exclude_stereotypes: true,
+      exclude_built_ins: true
+    )
     |> Enum.map(&{id(&1), e(&1, :named, :name, nil) || l("Untitled circle")})
   end
 

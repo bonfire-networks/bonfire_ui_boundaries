@@ -1,91 +1,49 @@
 <div>
   <ul class="menu relative p-0 w-full mt-2">
     <li class="w-full">
-      {#if Bonfire.Common.Settings.get(
-          [:ui, :sidebar, :disable_collapsible],
-          false,
-          @__context__[:instance_settings] || :instance
+      <details
+        open={Bonfire.Common.Settings.get(
+          [Bonfire.UI.Boundaries.MyCirclesLive, :show_circles_nav_open],
+          true,
+          @__context__
         )}
-        <details open class="details-static w-full overflow-hidden">
-          <summary class="relative font-medium uppercase text-xs pl-5 text-muted">
-            <span>{l("Circles")}</span>
-            <div class="normal-case font-normal absolute right-6 pointer-events-auto">
-              <Bonfire.UI.Common.OpenModalLive
-                id="sidebar_new_circle"
-                title_text={l("Create a new circle")}
-                no_actions
-              >
-                <form id="new_circle_form" phx-submit="Bonfire.Boundaries.Circles:create">
-                  <Bonfire.UI.Boundaries.NewCircleLive scope={current_user_id(@__context__)} />
-                </form>
-
-                <:open_btn>
-                  <span class="btn btn-circle btn-outline btn-xs border-divider"><#Icon iconify="ph:plus-duotone" class="size-5" /></span>
-                </:open_btn>
-              </Bonfire.UI.Common.OpenModalLive>
-            </div>
-          </summary>
-          <div class="pointer-events-auto">
-            {#for circle <- e(@circles, [])}
-              <li>
-                <LinkLive
-                  to={~p"/circle/#{id(circle)}"}
-                  class={["gap-3 py-1", "bg-primary/10": id(circle) == @page]}
-                >
-                  <div class="size-8 flex items-center place-content-center">
-                    <Iconify.iconify icon="ph:circle-duotone" class="size-6 text-primary" />
-                  </div>
-                  <span class="font-normal text-base">{LiveHandler.subject_name(circle)}</span>
-                </LinkLive>
-              </li>
-            {/for}
-          </div>
-        </details>
-      {#else}
-        <details
-          open={Bonfire.Common.Settings.get(
-            [Bonfire.UI.Boundaries.MyCirclesLive, :show_circles_nav_open],
-            true,
-            @__context__
-          )}
-          class="w-full overflow-hidden"
+        class="w-full overflow-hidden"
+      >
+        <summary
+          phx-click="Bonfire.Boundaries.Circles:toggle_circles_nav_visibility"
+          class="relative font-medium uppercase text-xs pl-5 text-muted"
         >
-          <summary
-            phx-click="Bonfire.Boundaries.Circles:toggle_circles_nav_visibility"
-            class="relative font-medium uppercase text-xs pl-5 text-muted"
-          >
-            <span>{l("Circles")}</span>
-            <div class="normal-case font-normal absolute right-6">
-              <Bonfire.UI.Common.OpenModalLive
-                id="sidebar_new_circle"
-                title_text={l("Create a new circle")}
-                no_actions
-              >
-                <form id="new_circle_form" phx-submit="Bonfire.Boundaries.Circles:create">
-                  <Bonfire.UI.Boundaries.NewCircleLive scope={current_user_id(@__context__)} />
-                </form>
+          <span>{l("Circles")}</span>
+          <div class="normal-case font-normal absolute right-6">
+            <Bonfire.UI.Common.OpenModalLive
+              id="sidebar_new_circle"
+              title_text={l("Create a new circle")}
+              no_actions
+            >
+              <form id="new_circle_form" phx-submit="Bonfire.Boundaries.Circles:create">
+                <Bonfire.UI.Boundaries.NewCircleLive scope={current_user_id(@__context__)} />
+              </form>
 
-                <:open_btn>
-                  <span class="btn btn-circle btn-outline btn-xs border-divider"><#Icon iconify="ph:plus-duotone" class="size-5" /></span>
-                </:open_btn>
-              </Bonfire.UI.Common.OpenModalLive>
-            </div>
-          </summary>
-          {#for circle <- e(@circles, [])}
-            <li>
-              <LinkLive
-                to={~p"/circle/#{id(circle)}"}
-                class={["gap-3 py-1", "bg-primary/10": id(circle) == @page]}
-              >
-                <div class="size-8 flex items-center place-content-center">
-                  <Iconify.iconify icon="ph:circle-duotone" class="size-6 text-primary" />
-                </div>
-                <span class="font-normal text-base">{LiveHandler.subject_name(circle)}</span>
-              </LinkLive>
-            </li>
-          {/for}
-        </details>
-      {/if}
+              <:open_btn>
+                <span class="btn btn-circle btn-outline btn-xs border-divider"><#Icon iconify="ph:plus-duotone" class="size-5" /></span>
+              </:open_btn>
+            </Bonfire.UI.Common.OpenModalLive>
+          </div>
+        </summary>
+        {#for circle <- e(@circles, [])}
+          <li>
+            <LinkLive
+              to={~p"/circle/#{id(circle)}"}
+              class={["gap-3 py-1", "bg-primary/10": id(circle) == @page]}
+            >
+              <div class="size-8 flex items-center place-content-center">
+                <Iconify.iconify icon="ph:circle-duotone" class="size-6 text-primary" />
+              </div>
+              <span class="font-normal text-base">{LiveHandler.subject_name(circle)}</span>
+            </LinkLive>
+          </li>
+        {/for}
+      </details>
     </li>
   </ul>
 </div>

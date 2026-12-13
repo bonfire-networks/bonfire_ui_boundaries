@@ -210,6 +210,23 @@ defmodule Bonfire.UI.Boundaries.CirclesManagerLiveHandlerTest do
              )
 
     assert socket.assigns.selected_circle.named.name == "Trusted volunteers"
+
+    # its visibility too, though the admin circle and not the admin is its caretaker
+    someone = fake_user!()
+    assert {:error, _} = Circles.get(circle.id, current_user: someone)
+
+    for visibility <- ["local", "public"] do
+      assert {:noreply, socket} =
+               LiveHandler.handle_event(
+                 "manager_set_discoverability",
+                 %{"id" => visibility},
+                 socket
+               )
+
+      assert socket.assigns.error == nil
+      assert {^visibility, _label} = socket.assigns.boundary_preset
+      assert {:ok, _} = Circles.get(circle.id, current_user: someone)
+    end
   end
 
   test "updates discoverability independently from circle details", %{me: me, account: account} do

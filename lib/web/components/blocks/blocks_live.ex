@@ -9,6 +9,28 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
   prop page_info, :any
   prop scope, :any, default: nil
 
+  @doc "What being on the list means, shown above it."
+  def description(:silence, :instance_wide),
+    do:
+      l("Nobody on this instance sees posts, mentions or messages from the people and instances here.")
+
+  def description(:ghost, :instance_wide),
+    do:
+      l(
+        "The people and instances here can't follow anyone on this instance or see what is shared privately."
+      )
+
+  def description(:block, :instance_wide),
+    do: l("The people and instances here are both silenced and ghosted for everyone here.")
+
+  def description(:silence, _),
+    do: l("You don't see posts, mentions or messages from the people and instances here.")
+
+  def description(:ghost, _),
+    do: l("The people and instances here can't follow you or see what you share privately.")
+
+  def description(:block, _), do: l("The people and instances here are both silenced and ghosted.")
+
   def update(assigns, socket) do
     context = assigns[:__context__] || assigns(socket)[:__context__]
     current_user = current_user(context)
@@ -29,13 +51,7 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
         true -> :silence
       end
 
-    # Get circles without preloading encircles (lighter than Blocks.list/2)
-    circles =
-      if scope == :instance_wide do
-        Bonfire.Boundaries.Blocks.instance_wide_circles(block_type)
-      else
-        Bonfire.Boundaries.Blocks.user_block_circles(scope || current_user, block_type)
-      end
+    circles = block_circles(block_type, scope, current_user)
 
     {circle, blocked_circle_ids} =
       if tab == "blocked" do
@@ -82,11 +98,28 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
        circle: if(is_map(circle), do: circle),
        circle_id: id(circle),
        # For blocked tab: pass circle IDs for server-side intersection query
-       blocked_circle_ids: blocked_circle_ids
+       blocked_circle_ids: blocked_circle_ids,
+       other_half_circle_ids: other_half_circle_ids(block_type, scope, current_user)
        #  circle: circle
        #  blocks: blocks
 
        # page_info: e(q, :page_info, [])
      )}
   end
+
+  # without preloading encircles (lighter than `Blocks.list/2`)
+  defp block_circles(block_type, :instance_wide, _current_user),
+    do: Bonfire.Boundaries.Blocks.instance_wide_circles(block_type)
+
+  defp block_circles(block_type, scope, current_user),
+    do: Bonfire.Boundaries.Blocks.user_block_circles(scope || current_user, block_type)
+
+  # a block is a silence and a ghost, so someone blocked is in both of those lists: the circles of the other half tell them apart there
+  defp other_half_circle_ids(:silence, scope, current_user),
+    do: :ghost |> block_circles(scope, current_user) |> uids()
+
+  defp other_half_circle_ids(:ghost, scope, current_user),
+    do: :silence |> block_circles(scope, current_user) |> uids()
+
+  defp other_half_circle_ids(_, _, _), do: []
 end

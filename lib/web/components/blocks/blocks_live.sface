@@ -1,56 +1,20 @@
 <div class="">
-  {#if @selected_tab == "silenced"}
-    <Bonfire.UI.Boundaries.CircleMembersLive
-      id={@circle_id || @id}
-      circle_id={@circle_id}
-      circle={@circle}
-      name={@name}
-      title={@title}
-      circle_type={:silence}
-      scope={@scope}
-      showing_within={@block_type}
-      read_only={@read_only}
-      show_add={if !@read_only, do: :both}
-      show_remove={!@read_only}
-      feedback_title={l("This list is empty")}
-      feedback_message=""
-    />
-  {#elseif @selected_tab == "blocked"}
-    {!-- blocked (both silenced AND ghosted) --}
-
-    <Bonfire.UI.Boundaries.CircleMembersLive
-      id={@circle_id || @id}
-      circle_id={@circle_id}
-      circle={@circle}
-      name={@name}
-      title={@title}
-      circle_type={:block}
-      scope={@scope}
-      showing_within={@block_type}
-      blocked_circle_ids={@blocked_circle_ids}
-      read_only={@read_only}
-      show_add={if !@read_only, do: :both}
-      show_remove={!@read_only}
-      feedback_title={l("This list is empty")}
-      feedback_message=""
-    />
-  {#else}
-    {!-- ghost --}
-
-    <Bonfire.UI.Boundaries.CircleMembersLive
-      id={@circle_id || @id}
-      circle_id={@circle_id}
-      circle={@circle}
-      name={@name}
-      title={@title}
-      circle_type={:ghost}
-      scope={@scope}
-      showing_within={@block_type}
-      read_only={@read_only}
-      show_add={if !@read_only, do: :both}
-      show_remove={!@read_only}
-      feedback_title={l("This list is empty")}
-      feedback_message=""
-    />
-  {/if}
+  <Bonfire.UI.Boundaries.CircleMembersLive
+    id={@circle_id || @id}
+    circle_id={@circle_id}
+    circle={@circle}
+    name={@name}
+    title={@title}
+    description={description(@block_type, @scope)}
+    circle_type={@block_type}
+    scope={@scope}
+    showing_within={@block_type}
+    blocked_circle_ids={@blocked_circle_ids || []}
+    other_half_circle_ids={@other_half_circle_ids}
+    read_only={@read_only}
+    show_add={if !@read_only, do: :both}
+    show_remove={!@read_only}
+    feedback_title={l("This list is empty")}
+    feedback_message=""
+  />
 </div>

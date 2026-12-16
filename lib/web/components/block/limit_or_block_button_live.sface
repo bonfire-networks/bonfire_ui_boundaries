@@ -1,0 +1,24 @@
+<Bonfire.UI.Common.OpenModalLive
+  :if={@object}
+  no_actions
+  id={ComponentID.new(
+    Bonfire.UI.Common.OpenModalLive,
+    deterministic_dom_id(__MODULE__, id(@object), "modal", @parent_id),
+    __MODULE__
+  )}
+  title_text={l("Limit or block %{user_or_instance_name}", user_or_instance_name: @label)}
+>
+  <Bonfire.UI.Boundaries.LimitOrBlockLive
+    object={@object}
+    label={@label}
+    is_local_user={@is_local_user}
+    is_instance={@is_instance}
+    scope={@scope}
+  />
+  <:open_btn>
+    <div class={@class}>
+      <#Icon :if={@with_icon} iconify="ph:prohibit-duotone" class="size-4 shrink-0" />
+      <span class="flex-1 text-left truncate text-sm">{@open_btn_label || l("Limit or block…")}</span>
+    </div>
+  </:open_btn>
+</Bonfire.UI.Common.OpenModalLive>

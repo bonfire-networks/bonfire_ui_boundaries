@@ -1,0 +1,32 @@
+<div data-role="group_block" class="flex flex-col gap-3 p-3 rounded-box border border-divider">
+  <div>
+    <div class="type-meta font-medium">{l("In the group")}</div>
+    <p :if={!@active} class="my-0 mt-1 type-meta text-muted">{description(@type, @label)}</p>
+  </div>
+  {#if @active}
+    <button
+      data-role="unblock_from_group"
+      type="button"
+      :on-click="Bonfire.Boundaries.Blocks:unblock_scoped"
+      phx-value-id={id(@object) || @object}
+      phx-value-scope={id(@scope) || @scope}
+      phx-value-type={@type}
+      class="btn btn-sm btn-primary normal-case"
+    >{undo_action(@type)}</button>
+  {#else}
+    <form
+      id={"block_in_group_#{@type}_#{id(@object) || @object}"}
+      :on-submit="Bonfire.Boundaries.Blocks:block_scoped"
+      class="flex flex-col gap-2">
+      <input type="hidden" name="id" value={id(@object) || @object}>
+      <input type="hidden" name="scope" value={id(@scope) || @scope}>
+      <input type="hidden" name="type" value={@type}>
+      <Bonfire.UI.Boundaries.BlockUnfollowNotifyLive type={unfollow_notify_type(@type)} />
+      <StatelessComponent
+        module={maybe_component(Bonfire.UI.Social.ApplyNowOptInLive, @__context__)}
+        scope={@scope}
+      />
+      <button data-role="block_from_group" type="submit" class="btn btn-sm btn-error normal-case">{action(@type)}</button>
+    </form>
+  {/if}
+</div>

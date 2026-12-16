@@ -1,0 +1,51 @@
+{#if @active}
+  <p class="my-0 type-meta">{undo_description(@type, @label)}</p>
+  <div class="mt-4 flex gap-2">
+    <button
+        :if={@modal_id}
+        type="button"
+        data-role="cancel_limit"
+        phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
+        class="btn btn-ghost flex-1 normal-case"
+      >{l("Cancel")}</button>
+    <button
+      data-role={"un#{@type}"}
+      :on-click={"Bonfire.Boundaries.Blocks:un#{@type}"}
+      phx-value-id={id(@object) || @object}
+      type="button"
+      class="btn flex-1 btn-primary normal-case"
+    >{undo_action(@type)}</button>
+  </div>
+{#else}
+  <p :if={@with_summary} class="my-0 type-meta">{summary(@type, @is_instance)}</p>
+  <ul class={"my-0 ps-5 list-disc type-meta text-muted space-y-1 marker:text-subtle", "mt-3": @with_summary}>
+    <li :for={detail <- details(@type, @is_instance)}>{detail}</li>
+  </ul>
+  {!-- a form rather than a bare button, so the checkbox travels with the submit. `also_unfollow_and_notify` reaches `Blocks.block/3`, which severs the follow (theirs for a ghost, mine for a silence, both for a block) and emits a `Block` --}
+  <form
+    id={"block_own_#{@type}_#{id(@object) || @object}"}
+    :on-submit={"Bonfire.Boundaries.Blocks:#{@type}"}
+    class="mt-4"
+  >
+    <input type="hidden" name="id" value={id(@object) || @object}>
+    <Bonfire.UI.Boundaries.BlockUnfollowNotifyLive :if={@offer_unfollow_and_notify} type={@type} />
+    <div class="flex gap-2">
+      <button
+          :if={@modal_id}
+          type="button"
+          data-role="cancel_limit"
+          phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
+          class="btn btn-ghost flex-1 normal-case"
+        >{l("Cancel")}</button>
+      <button
+        data-role={@type}
+        type="submit"
+        class={
+          "btn flex-1 normal-case",
+          "btn-error": @type == :block,
+          "btn-warning": @type != :block
+        }
+      >{action(@type)}</button>
+    </div>
+  </form>
+{/if}

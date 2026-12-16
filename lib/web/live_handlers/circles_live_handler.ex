@@ -119,7 +119,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
          {id, if(id in ids, do: %{state | asked?: true}, else: state)}
        end)
      end)
-     |> inline_list_changed()}
+     |> members_changed()}
   end
 
   def handle_event("remove_from_circle", %{"subject_id" => subject}, socket) do
@@ -429,7 +429,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
              ),
            page_info: page_info
          )
-         |> inline_list_changed()}
+         |> members_changed()}
 
       _ ->
         debug(assigns(socket), "Dunno what circle to paginate for")
@@ -807,7 +807,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
       # their row no longer offers Undo, if it did
       removed_id: if(removed_id != id, do: removed_id)
     )
-    |> inline_list_changed()
+    |> members_changed()
   end
 
   @doc "Takes someone who was removed out of a circle members list. The circle page's `inline` list keeps their row, to offer Undo in it, until the next removal."
@@ -815,15 +815,15 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     socket
     |> update(:members, &Map.drop(&1, [e(assigns(socket), :removed_id, nil)]))
     |> assign(removed_id: id, restored_id: nil)
-    |> inline_list_changed()
+    |> members_changed()
   end
 
   def drop_member(socket, id), do: update(socket, :members, &Map.drop(&1, [id]))
 
   @doc """
-  After the circle page's `inline` list gained or lost someone: loads how the viewer and the new members follow each other (three queries for all of them), and tells the page its count and whether Follow all has anyone left to follow. Any other list is returned as is.
+  After a members list loaded, gained or lost someone. On the circle page's `inline` list, loads how the viewer and the new members follow each other (three queries for all of them), and tells the page its count and whether Follow all has anyone left to follow. On the silenced or the ghosted list, loads which members are in both, so are blocked (one query for all of them). Any other list is returned as is.
   """
-  def inline_list_changed(%{assigns: %{inline: true} = assigns} = socket) do
+  def members_changed(%{assigns: %{inline: true} = assigns} = socket) do
     current_user = current_user(socket)
     follow_states = load_follow_states(socket, current_user)
 
@@ -844,7 +844,19 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     assign(socket, follow_states: follow_states)
   end
 
-  def inline_list_changed(socket), do: socket
+  def members_changed(%{assigns: %{other_half_circle_ids: [_ | _] = circle_ids}} = socket) do
+    assign(
+      socket,
+      :blocked_ids,
+      socket
+      |> assigns()
+      |> e(:members, %{})
+      |> Map.keys()
+      |> Circles.encircled_subset(circle_ids)
+    )
+  end
+
+  def members_changed(socket), do: socket
 
   @doc "Members in the order `Circles.list_members/2` gives them, newest first. Someone just added has no entry id yet, so comes before the rest."
   def newest_members_first(members) do

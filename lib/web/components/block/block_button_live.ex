@@ -35,6 +35,44 @@ defmodule Bonfire.UI.Boundaries.BlockButtonLive do
 
   def group_block_offered?(_scope, _context, _type), do: false
 
+  @doc "Whether `blocker` (a person, a group, or `:instance_wide`) has `type` on the object, so whether they can undo it. A block is both halves. Not `Blocks.is_blocked?/3` for a person or a group, as that also says yes to an instance-wide one, which isn't theirs to undo."
+  def active?(object, :block, blocker),
+    do: active?(object, :silence, blocker) and active?(object, :ghost, blocker)
+
+  def active?(object, type, :instance_wide),
+    do: Bonfire.Boundaries.Blocks.is_blocked?(on_lists_as(object), type, :instance_wide) == true
+
+  def active?(_object, _type, nil), do: false
+
+  def active?(object, type, blocker),
+    do:
+      Bonfire.Boundaries.Circles.is_encircled_by?(
+        on_lists_as(object),
+        Bonfire.Boundaries.Blocks.user_block_circles(blocker, type)
+      ) == true
+
+  @doc "What stands for the object on block lists: for an instance its circle, as `Blocks.block/3` puts that there rather than the `Peer`."
+  # not matched as `%Peer{}`, since this extension doesn't depend on the one defining it
+  def on_lists_as(%{__struct__: schema, display_hostname: host} = peer)
+      when schema == Bonfire.Data.ActivityPub.Peer do
+    case maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_instance_circle, [host]) do
+      {:ok, circle} -> circle
+      # without a circle it was never blocked
+      _ -> peer
+    end
+  end
+
+  def on_lists_as(object), do: object
+
+  @doc "Whether the group has `type` on the object. For a block either half is enough, as lifting it lifts whichever is there."
+  def group_active?(object, :block, group),
+    do: group_active?(object, :silence, group) or group_active?(object, :ghost, group)
+
+  def group_active?(object, type, group), do: active?(object, type, group)
+
+  @doc "Whether the object is a whole instance rather than a person."
+  def instance?(object), do: Types.object_type(object) == Bonfire.Data.ActivityPub.Peer
+
   def render(assigns) do
     assigns
     # Whether to offer `also_unfollow_and_notify`. Only for a remote PERSON, matching the same two conditions `Blocks.maybe_federate_block/3` applies, so the checkbox never promises something the context will decline to do:
@@ -48,7 +86,7 @@ defmodule Bonfire.UI.Boundaries.BlockButtonLive do
           do: is_local?(assigns[:object]) != true,
           else: assigns[:is_local_user] != true
 
-      remote? and Types.object_type(assigns[:object]) != Bonfire.Data.ActivityPub.Peer
+      remote? and not instance?(assigns[:object])
     end)
     |> assign_new(:type_display, fn ->
       case assigns[:type] do

@@ -1,8 +1,11 @@
 defmodule Bonfire.UI.Boundaries.BlockTest do
   use Bonfire.UI.Boundaries.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
+  use Surface.LiveViewTest
   @moduletag :ui
 
   alias Bonfire.Posts
+
+  doctest Bonfire.UI.Boundaries.LimitOrBlockLive, import: true
 
   setup do
     account = fake_account!()
@@ -31,9 +34,9 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     conn
     |> visit("/@#{alice.character.username}")
     |> within(
-      "[data-id='hero_more_actions-profile_hero'] [data-role='ghost_modal']",
+      "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
       fn session ->
-        click_button(session, "Ghost #{alice.profile.name}")
+        click_button(session, "Limit or block")
       end
     )
     |> click_button("[data-role=ghost]", "Ghost")
@@ -44,9 +47,9 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     conn
     |> visit("/@#{alice.character.username}")
     |> within(
-      "[data-id='hero_more_actions-profile_hero'] [data-role='silence_modal']",
+      "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
       fn session ->
-        click_button(session, "Silence #{alice.profile.name}")
+        click_button(session, "Limit or block")
       end
     )
     |> click_button("[data-role=silence]", "Silence")
@@ -95,7 +98,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     conn
     |> visit("/ghosted")
     |> assert_has("#circle_members", text: alice.profile.name)
-    |> click_button("[data-role=remove_user]", "Remove")
+    |> click_button("[data-role=remove_user]", "Unghost")
     |> assert_has("[role=alert]", text: "Unblocked!")
     |> refute_has("#circle_members", text: alice.profile.name)
   end
@@ -106,7 +109,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     conn
     |> visit("/silenced")
     |> assert_has("#circle_members", text: alice.profile.name)
-    |> click_button("[data-role=remove_user]", "Remove")
+    |> click_button("[data-role=remove_user]", "Unsilence")
     |> assert_has("[role=alert]", text: "Unblocked!")
     |> refute_has("#circle_members", text: alice.profile.name)
   end
@@ -156,7 +159,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     conn
     |> visit("/blocked")
     |> assert_has("#circle_members", text: alice.profile.name)
-    |> click_button("[data-role=remove_user]", "Remove")
+    |> click_button("[data-role=remove_user]", "Unblock")
     |> assert_has("[role=alert]", text: "Unblocked!")
     |> refute_has("#circle_members", text: alice.profile.name)
   end
@@ -196,9 +199,9 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     |> visit("/@#{alice.character.username}")
     |> assert_has("[data-id=hero_background]", text: "silenced")
     |> within(
-      "[data-id='hero_more_actions-profile_hero'] [data-role='silence_modal']",
+      "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
       fn session ->
-        click_button(session, "Silence #{alice.profile.name}")
+        click_button(session, "Limit or block")
       end
     )
     |> click_button("[data-role=unsilence]", "Unsilence")
@@ -217,9 +220,9 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     |> visit("/@#{alice.character.username}")
     |> assert_has("[data-id=hero_background]", text: "ghosted")
     |> within(
-      "[data-id='hero_more_actions-profile_hero'] [data-role='ghost_modal']",
+      "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
       fn session ->
-        click_button(session, "Ghost #{alice.profile.name}")
+        click_button(session, "Limit or block")
       end
     )
     |> click_button("[data-role=unghost]", "Unghost")
@@ -235,13 +238,166 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
     |> visit("/@#{alice.character.username}")
     |> refute_has("[data-id=hero_background]", text: "silenced")
     |> within(
-      "[data-id='hero_more_actions-profile_hero'] [data-role='silence_modal']",
+      "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
       fn session ->
-        click_button(session, "Silence #{alice.profile.name}")
+        click_button(session, "Limit or block")
       end
     )
     |> click_button("[data-role=silence]", "Silence")
     |> assert_has("[data-id=hero_background]", text: "silenced")
+  end
+
+  # blocking is silencing and ghosting, so someone blocked is in both of those lists too
+  test "someone I blocked is marked so on the silenced list, where nobody is offered to be followed",
+       %{conn: conn, me: me, alice: alice, bob: bob} do
+    {:ok, _} = Bonfire.Boundaries.Blocks.block(alice, :block, current_user: me)
+    {:ok, _} = Bonfire.Boundaries.Blocks.block(bob, :silence, current_user: me)
+
+    conn
+    |> visit("/silenced")
+    |> assert_has("#member-#{alice.id} [data-role=also_blocked]", text: "Blocked")
+    |> assert_has("#member-#{bob.id}", text: bob.profile.name)
+    |> refute_has("#member-#{bob.id} [data-role=also_blocked]")
+    |> refute_has("#circle_members button", text: "Follow")
+  end
+
+  describe "the dialog to limit or block someone" do
+    defp open_limit_dialog(conn, user) do
+      conn
+      |> visit("/@#{user.character.username}")
+      |> within(
+        "[data-id='hero_more_actions-profile_hero'] [data-role='block_modal']",
+        &click_button(&1, "Limit or block")
+      )
+    end
+
+    test "says what each choice does, and blocks", %{conn: conn, me: me, alice: alice} do
+      conn
+      |> open_limit_dialog(alice)
+      |> assert_has("[data-role=limit_or_block] label", text: "You won't see their posts")
+      |> assert_has("[data-role=limit_or_block] label", text: "They can't follow you")
+      |> assert_has("[data-role=limit_or_block] label", text: "Both silence and ghost")
+      |> refute_has("[data-role=limit_active]")
+      |> refute_has("[data-role=moderator_actions]")
+      |> click_button("[data-role=block]", "Block")
+      |> assert_has("[role=alert]", text: "blocked")
+
+      assert Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, current_user: me)
+      assert Bonfire.Boundaries.Blocks.is_blocked?(alice, :ghost, current_user: me)
+    end
+
+    test "closes on Cancel, with nothing applied", %{conn: conn, me: me, alice: alice} do
+      conn
+      |> open_limit_dialog(alice)
+      |> assert_has("#modal.modal-open")
+      |> click_button("[data-limit=block] [data-role=cancel_limit]", "Cancel")
+      # its content stays while it fades out
+      |> assert_has("#modal.modal-closed")
+
+      refute Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, current_user: me)
+      refute Bonfire.Boundaries.Blocks.is_blocked?(alice, :ghost, current_user: me)
+    end
+
+    test "marks what is already applied and starts on it, with the other half still on offer", %{
+      conn: conn,
+      me: me,
+      alice: alice
+    } do
+      {:ok, _} = Bonfire.Boundaries.Blocks.block(alice, :silence, current_user: me)
+
+      conn
+      |> open_limit_dialog(alice)
+      |> assert_has("[data-role=limit_active]", count: 1)
+      |> assert_has("[data-role=limit_or_block] input[value=silence][checked]")
+      |> assert_has("[data-limit=silence] [data-role=unsilence]", text: "Unsilence")
+      |> assert_has("[data-limit=ghost] [data-role=ghost]", text: "Ghost")
+      |> assert_has("[data-limit=block] [data-role=block]", text: "Block")
+    end
+
+    test "unblocks someone who was blocked", %{conn: conn, me: me, alice: alice} do
+      {:ok, _} = Bonfire.Boundaries.Blocks.block(alice, :block, current_user: me)
+
+      conn
+      |> open_limit_dialog(alice)
+      |> assert_has("[data-role=limit_active]", count: 3)
+      |> click_button("[data-limit=block] [data-role=unblock]", "Unblock")
+      |> assert_has("[role=alert]", text: "unblocked")
+
+      refute Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, current_user: me)
+      refute Bonfire.Boundaries.Blocks.is_blocked?(alice, :ghost, current_user: me)
+    end
+
+    test "an instance-wide block isn't shown as my own, which I can still add", %{
+      conn: conn,
+      me: me,
+      alice: alice
+    } do
+      {:ok, _} = Bonfire.Boundaries.Blocks.block(alice, :silence, scope: :instance_wide, skip_boundary_check: true)
+
+      conn
+      |> open_limit_dialog(alice)
+      |> refute_has("[data-role=limit_active]")
+      |> refute_has("[data-role=unsilence]")
+      |> click_button("[data-limit=silence] [data-role=silence]", "Silence")
+      |> assert_has("[role=alert]", text: "silenced")
+
+      # mine, so it stays when the instance lifts theirs
+      {:ok, _} = Bonfire.Boundaries.Blocks.unblock(alice, :silence, scope: :instance_wide, skip_boundary_check: true)
+      assert Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, current_user: me)
+    end
+
+    test "someone from here isn't taken for remote when their origin isn't loaded", %{
+      me: me,
+      alice: alice
+    } do
+      not_loaded = %Ecto.Association.NotLoaded{
+        __field__: :peered,
+        __owner__: alice.character.__struct__,
+        __cardinality__: :one
+      }
+
+      alice = %{alice | character: %{alice.character | peered: not_loaded}}
+
+      assigns = %{object: alice, __context__: %{current_user: me}}
+
+      html =
+        render_surface do
+          ~F"""
+          <Bonfire.UI.Boundaries.LimitOrBlockLive __context__={@__context__} object={@object} label="Alice" />
+          """
+        end
+
+      assert html =~ "limit_or_block"
+      refute html =~ "also_unfollow_and_notify"
+    end
+
+    test "someone known only by their id isn't taken for local", %{alice: alice} do
+      alias Bonfire.UI.Boundaries.BlockMenuButtonsLive
+
+      # not known, so the dialog looks it up
+      assert BlockMenuButtonsLive.known_local?(alice.id, nil) == nil
+      assert BlockMenuButtonsLive.known_local?(alice, nil) == true
+    end
+
+    test "keeps what applies to the whole instance apart, for those who may", %{
+      me: me,
+      account: account,
+      alice: alice
+    } do
+      Bonfire.Me.Users.make_admin(me, skip_boundary_check: true)
+
+      conn(user: me, account: account)
+      |> open_limit_dialog(alice)
+      |> assert_has("[data-role=moderator_actions]", text: "Moderator actions")
+      |> click_button(
+        "[data-limit-moderator=silence] [data-role=instance_wide_block] button",
+        "Silence instance-wide"
+      )
+      |> assert_has("[role=alert]", text: "silenced instance-wide")
+
+      assert Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, :instance_wide)
+      refute Bonfire.Boundaries.Blocks.is_blocked?(alice, :ghost, :instance_wide)
+    end
   end
 
   describe "if I silenced a user i will not receive any update from it" do
@@ -439,7 +595,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       |> visit("/ghosted")
       |> assert_has("#circle_members", text: "testinstance.example.com")
       |> assert_has("#circle_members", text: "Instance")
-      |> assert_has("[data-role=remove_instance]", text: "Remove")
+      |> assert_has("[data-role=remove_instance]", text: "Unghost")
     end
 
     test "I can unblock a ghosted instance", %{conn: conn, me: me} do
@@ -453,7 +609,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       conn
       |> visit("/ghosted")
       |> assert_has("#circle_members", text: "removableinstance.example.com")
-      |> click_button("[data-role=remove_instance]", "Remove")
+      |> click_button("[data-role=remove_instance]", "Unghost")
       |> assert_has("[role=alert]", text: "Unblocked!")
       |> refute_has("#circle_members", text: "removableinstance.example.com")
     end
@@ -626,7 +782,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       |> visit("/settings/instance/boundaries/ghosted")
       |> assert_has("#circle_members", text: alice.profile.name)
       |> within("#member-#{alice.id}", fn session ->
-        click_button(session, "[data-role=remove_user]", "Remove")
+        click_button(session, "[data-role=remove_user]", "Unghost")
       end)
       |> assert_has("[role=alert]", text: "Unblocked!")
       |> refute_has("#circle_members", text: alice.profile.name)
@@ -649,7 +805,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       |> visit("/settings/instance/boundaries/silenced")
       |> assert_has("#circle_members", text: alice.profile.name)
       |> within("#member-#{alice.id}", fn session ->
-        click_button(session, "[data-role=remove_user]", "Remove")
+        click_button(session, "[data-role=remove_user]", "Unsilence")
       end)
       |> assert_has("[role=alert]", text: "Unblocked!")
       |> refute_has("#circle_members", text: alice.profile.name)
@@ -707,7 +863,7 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       |> visit("/settings/instance/boundaries/blocked")
       |> assert_has("#circle_members", text: alice.profile.name)
       |> within("#member-#{alice.id}", fn session ->
-        click_button(session, "[data-role=remove_user]", "Remove")
+        click_button(session, "[data-role=remove_user]", "Unblock")
       end)
       |> assert_has("[role=alert]", text: "Unblocked!")
       |> refute_has("#circle_members", text: alice.profile.name)

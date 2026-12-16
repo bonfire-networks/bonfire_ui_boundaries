@@ -72,6 +72,8 @@ defmodule Bonfire.UI.Boundaries.InstanceMembersBlockTest do
     |> within("#members_menu_links_#{alice.id}", fn session ->
       click_button(session, "[data-role=open_modal]", "Re-enable")
     end)
+    # only the instance-wide block is undone here, so a personal Block next to it would be one misclick away
+    |> refute_has("[data-role=block]")
     |> click_button("Re-enable user")
     |> assert_has("[role=alert]", text: "unblocked instance-wide")
 
@@ -85,5 +87,37 @@ defmodule Bonfire.UI.Boundaries.InstanceMembersBlockTest do
     |> assert_has("#members_menu_links_#{alice.id} [data-role=open_modal]",
       text: "Block or disable"
     )
+  end
+
+  test "an instance silenced for everyone shows as silenced, and can be unsilenced", %{conn: conn} do
+    {:ok, peer} =
+      Bonfire.Federate.ActivityPub.Instances.get_or_create("https://limited-instance.test/actor")
+
+    {:ok, _} = Blocks.block(peer, :silence, scope: :instance_wide, skip_boundary_check: true)
+
+    conn
+    |> visit("/settings/instance/remote_instances")
+    |> wait_async()
+    |> click_button("[data-role=open_modal]", "Unsilence")
+    |> refute_has("[data-role=silence]")
+    |> click_button("[data-role=instance_wide_block] button", "Unsilence instance-wide")
+    |> assert_has("[role=alert]", text: "unsilenced instance-wide")
+
+    refute Bonfire.Federate.ActivityPub.Instances.instance_blocked?(peer, :silence, :instance_wide)
+  end
+
+  test "limiting an instance from the instances page talks about an instance, not a person", %{
+    conn: conn
+  } do
+    {:ok, _peer} =
+      Bonfire.Federate.ActivityPub.Instances.get_or_create("https://limited-instance.test/actor")
+
+    conn
+    |> visit("/settings/instance/remote_instances")
+    |> wait_async()
+    |> click_button("[data-role=open_modal]", "Silence")
+    |> assert_has("[data-id=modal-contents]", text: "messages from anyone there")
+    |> assert_has("[data-id=modal-contents]", text: "view profiles there")
+    |> refute_has("[data-id=modal-contents]", text: "their profile")
   end
 end

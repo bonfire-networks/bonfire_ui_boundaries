@@ -20,7 +20,8 @@ The visual interface layer for Bonfire's boundary system, allowing users to:
 ### Key Components
 - `SetBoundariesLive`: Main interface for setting boundaries on content
 - `MyCirclesLive`: Manage user's circles
-- `BlockButtonLive`: Interface for blocking/silencing users
+- `LimitOrBlockButtonLive`: Menu item opening the one dialog to silence, ghost or block a person or instance
+- `BlockButtonLive`: A button for one of those, where the choice is already made (e.g. to undo it)
 - `IfCan`: Conditional rendering based on permissions
 - `RolesDropdownLive`: Select roles for circle members
 

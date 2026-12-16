@@ -9,6 +9,10 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
   prop circle, :any, default: nil
   prop circle_type, :atom, default: nil
   prop blocked_circle_ids, :list, default: nil
+
+  @doc "On the silenced or the ghosted list, the circle(s) of the other one: whoever is in both is blocked, and marked so."
+  prop other_half_circle_ids, :list, default: []
+
   prop name, :string, default: nil
   prop title, :string, default: nil
   prop description, :string, default: nil
@@ -26,6 +30,9 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
 
   @doc "The circle page's list: the first row adds someone, rows are quiet, and a removed person's row offers Undo until the next removal."
   prop inline, :boolean, default: false
+
+  @doc "With `other_half_circle_ids`, the listed members who are in those too."
+  data blocked_ids, :any, default: MapSet.new()
 
   @doc "With `inline`, the member just removed, whose row offers Undo."
   data removed_id, :string, default: nil
@@ -63,6 +70,18 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
     do: l("Search for someone on this instance to make an admin")
 
   def search_label(_), do: l("Search for users to add")
+
+  @block_types [:silence, :ghost, :block]
+
+  @doc "What each row shows about following: nothing beside someone the list is there to keep away (on a phone it also leaves no room for the name)."
+  def show_controls(circle_type) when circle_type in @block_types, do: []
+  def show_controls(_), do: [:follows_me, :follow]
+
+  @doc "The button that takes someone off the list, named after what that undoes."
+  def remove_label(:silence), do: l("Unsilence")
+  def remove_label(:ghost), do: l("Unghost")
+  def remove_label(:block), do: l("Unblock")
+  def remove_label(_), do: l("Remove")
 
   # someone was added or removed outside this component (e.g. made or revoked an admin from the confirmation), so the list shows it without a reload
   def update(%{added_member: subject}, %{assigns: %{loaded: true}} = socket) do
@@ -250,7 +269,7 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
          total_count: total_members_count,
          blocked_circle_ids: blocked_circle_ids
        )
-       |> LiveHandler.inline_list_changed()}
+       |> LiveHandler.members_changed()}
 
       # else other ->
       #   error(other)

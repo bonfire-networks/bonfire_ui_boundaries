@@ -880,8 +880,7 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
 
         new_ids
         |> Map.new(
-          &{&1,
-           %{followed?: &1 in followed, asked?: &1 in asked, follows_me?: &1 in followers}}
+          &{&1, %{followed?: &1 in followed, asked?: &1 in asked, follows_me?: &1 in followers}}
         )
         |> Map.merge(known)
 

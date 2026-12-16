@@ -32,6 +32,7 @@ defmodule Bonfire.UI.Boundaries.BoundariesLive do
     scopes: [:user],
     order: 12
   )
+
   # import Untangle
 
   # alias Bonfire.Boundaries.Circles

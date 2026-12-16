@@ -130,43 +130,43 @@
     </div>
 
     <div class="flex items-center justify-between gap-4 mt-4">
-    <div data-role="circle_tabs" role="tablist" class="tabs tabs-border flex-nowrap gap-5">
-      <LinkLive
-        to={"/circle/#{id(@circle)}"}
-        opts={[
-          role: "tab",
-          "aria-selected": to_string(@selected_tab != "members"),
-          "aria-current": if(@selected_tab != "members", do: "page")
-        ]}
-        class={
-          "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
-          "tab-active": @selected_tab != "members"
-        }
-      >{l("Posts")}</LinkLive>
-      <LinkLive
-        to={"/circle/#{id(@circle)}/members"}
-        opts={[
-          role: "tab",
-          "aria-selected": to_string(@selected_tab == "members"),
-          "aria-current": if(@selected_tab == "members", do: "page")
-        ]}
-        class={
-          "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
-          "tab-active": @selected_tab == "members"
-        }
-      >{l("People")}
-        <span data-role="people_count" class="ml-1.5 tabular-nums text-muted">{@member_count}</span>
-      </LinkLive>
-    </div>
-    {!-- acts on the list below, which knows who is loaded and not followed yet --}
-    <button
-      :if={@selected_tab == "members" and @show_follow_all}
-      type="button"
-      data-role="follow_all"
-      phx-click="follow_all"
-      phx-target="#circle_members"
-      class="btn btn-sm btn-ghost font-normal text-muted -mr-3 opaque-on-click"
-    >{l("Follow all")}</button>
+      <div data-role="circle_tabs" role="tablist" class="tabs tabs-border flex-nowrap gap-5">
+        <LinkLive
+          to={"/circle/#{id(@circle)}"}
+          opts={[
+            role: "tab",
+            "aria-selected": to_string(@selected_tab != "members"),
+            "aria-current": if(@selected_tab != "members", do: "page")
+          ]}
+          class={
+            "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
+            "tab-active": @selected_tab != "members"
+          }
+        >{l("Posts")}</LinkLive>
+        <LinkLive
+          to={"/circle/#{id(@circle)}/members"}
+          opts={[
+            role: "tab",
+            "aria-selected": to_string(@selected_tab == "members"),
+            "aria-current": if(@selected_tab == "members", do: "page")
+          ]}
+          class={
+            "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
+            "tab-active": @selected_tab == "members"
+          }
+        >{l("People")}
+          <span data-role="people_count" class="ml-1.5 tabular-nums text-muted">{@member_count}</span>
+        </LinkLive>
+      </div>
+      {!-- acts on the list below, which knows who is loaded and not followed yet --}
+      <button
+        :if={@selected_tab == "members" and @show_follow_all}
+        type="button"
+        data-role="follow_all"
+        phx-click="follow_all"
+        phx-target="#circle_members"
+        class="btn btn-sm btn-ghost font-normal text-muted -mr-3 opaque-on-click"
+      >{l("Follow all")}</button>
     </div>
   </header>
 

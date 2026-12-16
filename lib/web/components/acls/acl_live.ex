@@ -9,6 +9,7 @@ defmodule Bonfire.UI.Boundaries.AclLive do
     order: 12,
     access: [edit: :grant]
   )
+
   alias Bonfire.Boundaries.Acls
   alias Bonfire.Boundaries.Controlleds
   alias Bonfire.Boundaries.Grants

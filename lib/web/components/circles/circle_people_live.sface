@@ -73,7 +73,10 @@
                 {/if}
               {/if}
             {#match _}
-              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-fill-strong" aria-hidden="true">
+              <span
+                class="grid size-10 shrink-0 place-items-center rounded-full bg-fill-strong"
+                aria-hidden="true"
+              >
                 <#Icon iconify="ph:globe-duotone" class="size-5 text-muted" />
               </span>
               <div class="flex-1 min-w-0">
@@ -102,7 +105,11 @@
     {/for}
   </ul>
 
-  <p :if={@members == %{}} id="no-members" class="px-4 py-12 text-center type-body text-muted text-balance">
+  <p
+    :if={@members == %{}}
+    id="no-members"
+    class="px-4 py-12 text-center type-body text-muted text-balance"
+  >
     {#if @may_add}
       {l(
         "No one here yet. Once you add people, you can post to just them and read their posts in one place."

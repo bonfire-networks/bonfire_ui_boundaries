@@ -7,7 +7,8 @@ defmodule Bonfire.UI.Boundaries.AllowlistLive do
     link: "/settings/instance/remote_allow_list",
     scopes: [:instance],
     order: 2,
-    access: [edit: :block, read: :mediate], if: {Bonfire.UI.Me.SettingsNavConditions, :allowlist_only?}
+    access: [edit: :block, read: :mediate],
+    if: {Bonfire.UI.Me.SettingsNavConditions, :allowlist_only?}
   )
 
   Settings.declare_instance_tab(:remote_allow_list, access: [edit: :block, read: :mediate])

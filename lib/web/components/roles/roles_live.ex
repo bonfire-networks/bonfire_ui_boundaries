@@ -9,6 +9,7 @@ defmodule Bonfire.UI.Boundaries.RolesLive do
     order: 10,
     access: [edit: :configure, read: :assign]
   )
+
   alias Bonfire.Boundaries.Roles
 
   # role changes are saved as instance settings, which need `:configure`

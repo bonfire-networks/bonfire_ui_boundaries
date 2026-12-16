@@ -1,8 +1,20 @@
 defmodule Bonfire.UI.Boundaries.AclLive do
   use Bonfire.UI.Common.Web, :stateful_component
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_instance_permissions,
+    name: l("Instance permissions"),
+    parent: :boundaries_section,
+    link: "/settings/instance/boundaries/acl",
+    scopes: [:instance],
+    order: 12,
+    access: [edit: :grant]
+  )
   alias Bonfire.Boundaries.Acls
+  alias Bonfire.Boundaries.Controlleds
   alias Bonfire.Boundaries.Grants
   alias Bonfire.Boundaries.LiveHandler
+  alias Bonfire.UI.Boundaries.PerActionDefaultsLive
+  alias Bonfire.UI.Boundaries.SetBoundariesLive
   # alias Bonfire.Boundaries.Integration
 
   Settings.declare_instance_tab(:acl, access: [edit: :grant])
@@ -30,7 +42,7 @@ defmodule Bonfire.UI.Boundaries.AclLive do
 
     {:ok,
      socket
-     |> assign(assigns)
+     |> assign(keep_changed_audience(assigns))
      |> assign(section: e(params, "section", "permissions"))}
   end
 
@@ -42,7 +54,11 @@ defmodule Bonfire.UI.Boundaries.AclLive do
     current_user = current_user(assigns(socket))
     params = e(assigns(socket), :__context__, :current_params, %{})
 
-    acl_id = e(assigns(socket), :acl_id, nil) || e(params, "id", nil)
+    # when editing an object's boundary, the page's `id` param is the object's, not a boundary's
+    acl_id =
+      e(assigns(socket), :acl_id, nil) ||
+        if(is_nil(e(assigns(socket), :object_id, nil)), do: e(params, "id", nil))
+
     scope = e(assigns(socket), :scope, nil)
 
     scope_type = Types.object_type(scope) || scope
@@ -85,9 +101,53 @@ defmodule Bonfire.UI.Boundaries.AclLive do
      |> assign_updated()}
   end
 
+  # once an object's editor is open, the audience picked in it is the current one, not what the parent was rendered with
+  defp keep_changed_audience(%{object_id: object_id} = assigns) when is_binary(object_id),
+    do: Map.delete(assigns, :to_boundaries)
+
+  defp keep_changed_audience(assigns), do: assigns
+
   def assign_updated(socket, force? \\ false) do
-    current_user = current_user(socket)
     acl_id = e(assigns(socket), :acl_id, nil)
+    object_id = e(assigns(socket), :object_id, nil)
+
+    cond do
+      not is_nil(acl_id) or is_nil(object_id) ->
+        assign_loaded_acl(socket, acl_id, force?)
+
+      # only after a change, which may have created it: on opening, the parent already looked
+      acl = force? && object_acl(object_id) ->
+        socket
+        |> assign(acl_id: id(acl), acl: acl)
+        |> assign_loaded_acl(id(acl), force?)
+
+      true ->
+        assign_object_without_acl(socket, object_id)
+    end
+  end
+
+  defp object_acl(object_id) do
+    case Acls.get_object_custom_acl(object_id) do
+      {:ok, acl} -> acl
+      _ -> nil
+    end
+  end
+
+  # nothing to load: `Acls.acl_to_grant_on/3` creates the object's own ACL when a grant is first changed
+  defp assign_object_without_acl(socket, object_id) do
+    assign_acl_data(socket, nil, %{}, !may_edit_object?(socket, object_id))
+  end
+
+  # Only for the presets with a general audience: under others (eg. "mentions"), allowing an action gives it to everyone.
+  defp may_edit_object?(socket, object_id) do
+    SetBoundariesLive.boundaries_to_preset_name(e(assigns(socket), :to_boundaries, nil)) in [
+      "public",
+      "local"
+    ] and Controlleds.may_configure?(current_user(socket), object_id)
+  end
+
+  defp assign_loaded_acl(socket, acl_id, force?) do
+    current_user = current_user(socket)
 
     case load_acl(socket, acl_id, current_user, force?) do
       {:ok, acl} ->
@@ -159,6 +219,10 @@ defmodule Bonfire.UI.Boundaries.AclLive do
 
       Acls.is_built_in?(acl) ->
         true
+
+      # an object's own ACL has a stereotype too, but isn't shared: before the admin clause, as admins follow the same rule here
+      Acls.is_object_custom?(acl) and not is_nil(e(assigns(socket), :object_id, nil)) ->
+        !may_edit_object?(socket, e(assigns(socket), :object_id, nil))
 
       can_grant_instance? and is_stereotyped? ->
         false
@@ -370,7 +434,8 @@ defmodule Bonfire.UI.Boundaries.AclLive do
         |> Enum.map(&Acls.get_id!/1)
 
       # a refusal at either step is the answer, not a "Boundary updated!"
-      with :ok <- remove_preset_acls(object_id, current_user),
+      with :ok <- remove_circle_exceptions(object_id, preset_id, socket),
+           :ok <- remove_preset_acls(object_id, current_user),
            :ok <- add_acls_or_nothing(object_id, new_acl_ids, current_user) do
         {:noreply,
          socket
@@ -389,6 +454,27 @@ defmodule Bonfire.UI.Boundaries.AclLive do
       {:noreply,
        socket
        |> assign_error(l("Could not update boundary: object not found"))}
+    end
+  end
+
+  # circles let in under the previous audience (eg. with "Allow for some people") would keep their access under a narrower one, where the editor doesn't show them. Individual people keep theirs.
+  defp remove_circle_exceptions(object_id, preset_id, socket) do
+    if SetBoundariesLive.boundaries_to_preset_name(e(assigns(socket), :to_boundaries, nil)) ==
+         preset_id do
+      # the audience it already has: nothing is narrowed
+      :ok
+    else
+      circle_ids = PerActionDefaultsLive.grantable_circle_ids(e(assigns(socket), :my_circles, []))
+
+      Acls.list_object_custom_acls(object_id)
+      |> Enum.find_value(:ok, fn acl ->
+        case Grants.remove_allowed(circle_ids, acl, PerActionDefaultsLive.verbs(),
+               current_user: current_user(socket)
+             ) do
+          {:error, _} = refused -> refused
+          _ -> nil
+        end
+      end)
     end
   end
 

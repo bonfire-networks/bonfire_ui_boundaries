@@ -31,7 +31,7 @@
 
       <div class="flex-1 min-w-0">
         <div class="flex items-start gap-3">
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight flex-1 min-w-0 text-balance break-words">
+          <h2 class="type-page-title flex-1 min-w-0 break-words">
             {e(@circle, :named, :name, nil)}
           </h2>
           {#if @is_caretaker and !@read_only and !e(@circle, :stereotyped, :stereotype_id, nil) and
@@ -65,7 +65,7 @@
           {/if}
         </div>
 
-        <div class="flex items-center gap-2 -mt-1 flex-wrap text-sm text-muted">
+        <div class="flex items-center gap-2 mt-1 flex-wrap type-meta text-muted">
           <span :if={e(@circle, :creator_username, nil)}>
             {l("Circle by ")}
             <LinkLive
@@ -89,7 +89,7 @@
     </div>
 
     {#if description = e(@circle, :extra_info, :summary, nil)}
-      <p class="text-base text-base-content mt-4 leading-relaxed max-w-prose">{description}</p>
+      <p class="type-body mt-3 max-w-prose">{description}</p>
     {/if}
 
     <div
@@ -129,7 +129,8 @@
       </div>
     </div>
 
-    <div data-role="circle_tabs" role="tablist" class="tabs tabs-border grid grid-cols-2 w-full mt-5">
+    <div class="flex items-center justify-between gap-4 mt-4">
+    <div data-role="circle_tabs" role="tablist" class="tabs tabs-border flex-nowrap gap-5">
       <LinkLive
         to={"/circle/#{id(@circle)}"}
         opts={[
@@ -138,7 +139,7 @@
           "aria-current": if(@selected_tab != "members", do: "page")
         ]}
         class={
-          "tab min-h-12 font-medium transition-colors duration-150",
+          "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
           "tab-active": @selected_tab != "members"
         }
       >{l("Posts")}</LinkLive>
@@ -150,16 +151,28 @@
           "aria-current": if(@selected_tab == "members", do: "page")
         ]}
         class={
-          "tab min-h-12 font-medium transition-colors duration-150",
+          "tab min-h-12 px-0 before:!w-full before:!left-0 font-medium transition-colors duration-150",
           "tab-active": @selected_tab == "members"
         }
-      >{l("People")}</LinkLive>
+      >{l("People")}
+        <span data-role="people_count" class="ml-1.5 tabular-nums text-muted">{@member_count}</span>
+      </LinkLive>
+    </div>
+    {!-- acts on the list below, which knows who is loaded and not followed yet --}
+    <button
+      :if={@selected_tab == "members" and @show_follow_all}
+      type="button"
+      data-role="follow_all"
+      phx-click="follow_all"
+      phx-target="#circle_members"
+      class="btn btn-sm btn-ghost font-normal text-muted -mr-3 opaque-on-click"
+    >{l("Follow all")}</button>
     </div>
   </header>
 
   <section class="flex flex-col">
     {#if @selected_tab == "members"}
-      <div class="pull-right bonfire-wrapper">
+      <div class="bg-base-100">
         <Bonfire.UI.Boundaries.CircleMembersLive
           id={"members_#{@circle_id || id(@circle)}"}
           circle_id={@circle_id || id(@circle)}
@@ -167,7 +180,8 @@
           preview_members={@preview_members}
           read_only={@read_only}
           show_add={!@read_only}
-          with_batch_follow
+          title={l("Circle")}
+          inline
         />
       </div>
     {#else}

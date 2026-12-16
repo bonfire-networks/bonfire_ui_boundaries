@@ -4,13 +4,12 @@ defmodule Bonfire.UI.Boundaries.PerActionDefaultsModalTest do
   "Define the activity boundary" modal. Verifies that the reply/quote/read
   toggles react to the post's general preset as intended.
 
-  Note: the boundary details on an existing post (its "More actions" menu) render the toggles in a
-  read-only viewer, so every toggle has `disabled`. The check we care about
-  here is `checked` vs not-checked — that's the preset-reactivity behaviour.
+  Most check `checked` vs not-checked, that's the preset-reactivity behaviour. The last ones change a toggle in the boundary details of an existing post (its "More actions" menu), which whoever may configure the post can do.
   """
   use Bonfire.UI.Boundaries.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
   @moduletag :ui
 
+  alias Bonfire.Boundaries.Acls
   alias Bonfire.Posts
 
   setup do
@@ -137,6 +136,322 @@ defmodule Bonfire.UI.Boundaries.PerActionDefaultsModalTest do
            |> Enum.map(& &1.acl_id)
            |> Enum.sort() ==
              acl_ids_before
+  end
+
+  # a public post starts with no ACL of its own: the first change creates it, and it must stay editable after that
+  test "the author of a public post turns replies off, then on again after reopening", %{
+    account: account,
+    me: me
+  } do
+    post = publish_post(me, "public")
+    reader = fake_user!(fake_account!())
+    assert Bonfire.Boundaries.can?(reader, :reply, post), "control: replies are open"
+
+    toggle(me, account, post, "#customize_boundary_set_acl_#{post.id}", "reply")
+
+    refute Bonfire.Boundaries.can?(reader, :reply, post)
+    assert Bonfire.Boundaries.can?(reader, :read, post), "reading is untouched"
+
+    {:ok, acl} = Bonfire.Boundaries.Acls.get_object_custom_acl(post)
+
+    toggle(me, account, post, "#customize_boundary_set_acl_#{acl.id}_#{acl.id}", "reply")
+
+    assert Bonfire.Boundaries.can?(reader, :reply, post)
+  end
+
+  test "the author who turns reading off keeps their own access", %{account: account, me: me} do
+    post = publish_post(me, "public")
+    reader = fake_user!(fake_account!())
+    assert Bonfire.Boundaries.can?(reader, :read, post), "control: reading is open"
+
+    toggle(me, account, post, "#customize_boundary_set_acl_#{post.id}", "read")
+
+    refute Bonfire.Boundaries.can?(reader, :read, post)
+    assert Bonfire.Boundaries.can?(me, :read, post)
+  end
+
+  # these presets reach the editor as "custom", where allowing reading would give it to everyone
+  for preset <- ["mentions", "follows", "private", "unlisted"] do
+    test "a #{preset} post's boundary editor stays read-only for its author", %{
+      account: account,
+      me: me
+    } do
+      post = publish_post(me, unquote(preset))
+
+      conn(user: me, account: account)
+      |> visit("/post/#{post.id}")
+      |> open_boundary_details()
+      |> assert_has("[data-role=action_toggle_read][disabled]")
+      |> refute_has("[data-role=action_toggle_read]:not([disabled])")
+    end
+  end
+
+  test "someone else gets no boundary editor on a public post", %{me: me} do
+    post = publish_post(me, "public")
+    other_account = fake_account!()
+
+    conn(user: fake_user!(other_account), account: other_account)
+    |> visit("/post/#{post.id}")
+    |> open_boundary_details()
+    |> refute_has("[data-role=boundaries_acl]")
+  end
+
+  describe "changing the audience of a post whose boundary was customised" do
+    setup %{me: me} do
+      post = publish_post(me, "public")
+      {:ok, acl} = Acls.get_or_create_object_custom_acl(post, current_user: me)
+
+      {:ok, post: post, acl: acl}
+    end
+
+    test "takes away access given to circles, not to people", %{
+      account: account,
+      me: me,
+      post: post,
+      acl: acl
+    } do
+      friend = fake_user!(fake_account!())
+      reader = fake_user!(fake_account!())
+
+      in_boundary_details(me, account, post, fn view ->
+        allow_locals_to_read_only(view, editor(acl))
+        assert Bonfire.Boundaries.can?(reader, :read, post), "control: locals are let in"
+        # after turning reading off, which clears every earlier rule about reading
+        Bonfire.Boundaries.Grants.grant(friend.id, acl, :read, true, current_user: me)
+
+        change_audience(view, acl, "mentions")
+      end)
+
+      refute Bonfire.Boundaries.can?(reader, :read, post)
+      assert Acls.object_custom_acl_grants?(post, [friend.id], :read, true)
+    end
+
+    test "shows the circles as no longer let in, without reopening", %{
+      account: account,
+      me: me,
+      post: post,
+      acl: acl
+    } do
+      in_boundary_details(me, account, post, fn view ->
+        local = allow_locals_to_read_only(view, editor(acl))
+        exception = "#{editor(acl)} [data-role=action_exception_read_#{local}]"
+        assert has_element?(view, "#{exception}[checked]"), "control: shown as let in"
+
+        change_audience(view, acl, "local")
+
+        refute has_element?(view, "#{exception}[checked]")
+        refute has_element?(view, "#{editor(acl)} [data-role=action_toggle_read][checked]")
+      end)
+    end
+
+    test "picking the audience it already has keeps the circles let in", %{
+      account: account,
+      me: me,
+      post: post,
+      acl: acl
+    } do
+      in_boundary_details(me, account, post, fn view ->
+        change_audience(view, acl, "local")
+        local = allow_locals_to_read_only(view, editor(acl))
+        assert Acls.object_custom_acl_grants?(post, [local], :read, true), "control: let in"
+
+        change_audience(view, acl, "local")
+
+        assert Acls.object_custom_acl_grants?(post, [local], :read, true)
+
+        assert has_element?(
+                 view,
+                 "#{editor(acl)} [data-role=action_exception_read_#{local}][checked]"
+               )
+      end)
+    end
+
+    # an earlier race left some posts with two
+    test "takes access away from circles in every ACL of the post's own", %{
+      account: account,
+      me: me,
+      post: post,
+      acl: acl
+    } do
+      id = Needle.UID.generate(Bonfire.Data.AccessControl.Acl)
+
+      {:ok, second} =
+        Acls.create(
+          %{
+            id: id,
+            stereotyped: %{
+              id: id,
+              stereotype_id: Bonfire.Boundaries.Scaffold.Instance.custom_acl()
+            }
+          },
+          current_user: me
+        )
+
+      {:ok, _} = Bonfire.Boundaries.Controlleds.add_acls(post.id, second, current_user: me)
+      local = Bonfire.Boundaries.Circles.get_id!(:local)
+
+      for own <- [acl, second],
+          do:
+            {:ok, _} =
+              Bonfire.Boundaries.Grants.grant(local, own, :read, true, current_user: me)
+
+      in_boundary_details(me, account, post, &change_audience(&1, acl, "mentions"))
+
+      refute Acls.object_custom_acl_grants?(post, [local], :read, true)
+    end
+  end
+
+  test "reopening the details after changing the audience, without reloading, stays read-only", %{
+    account: account,
+    me: me
+  } do
+    post = publish_post(me, "public")
+
+    in_boundary_details(me, account, post, fn view ->
+      assert has_element?(view, "[data-role=action_toggle_read]:not([disabled])"),
+             "control: editable while public"
+
+      change_audience(view, post, "mentions")
+
+      view |> element("button[data-role=close-modal]") |> render_click()
+
+      # the modal keeps its content for the closing transition
+      Process.sleep(400)
+      refute has_element?(view, "[data-role=action_toggle_read]"), "control: the details closed"
+
+      view
+      |> element("[data-id=boundary_details] [data-role=open_modal]")
+      |> render_click()
+
+      assert has_element?(view, "[data-role=action_toggle_read][disabled]")
+      refute has_element?(view, "[data-role=action_toggle_read]:not([disabled])")
+    end)
+  end
+
+  test "replies turned off still show as off after changing the audience", %{
+    account: account,
+    me: me
+  } do
+    post = publish_post(me, "public")
+    reader = fake_user!(fake_account!())
+
+    in_boundary_details(me, account, post, fn view ->
+      view
+      |> element("#{editor(post)} [data-role=action_toggle_reply]")
+      |> render_click()
+
+      change_audience(view, post, "local")
+
+      assert has_element?(view, "[data-role=action_toggle_read][checked]")
+      refute has_element?(view, "[data-role=action_toggle_reply][checked]")
+    end)
+
+    refute Bonfire.Boundaries.can?(reader, :reply, post)
+  end
+
+  test "after changing the audience to mentions, reading can't be given to everyone", %{
+    account: account,
+    me: me
+  } do
+    post = publish_post(me, "public")
+
+    in_boundary_details(me, account, post, fn view ->
+      change_audience(view, post, "mentions")
+
+      view
+      |> with_target(editor(post))
+      |> render_click("toggle_action_allowed", %{"action" => "read", "allowed" => true})
+    end)
+
+    guest = Bonfire.Boundaries.Circles.get_id!(:guest)
+    refute Acls.object_custom_acl_grants?(post, [guest], :read, true)
+  end
+
+  # an admin may edit shared presets, which must not reach a post's own ACL
+  test "an instance admin can't give everyone reading on a mentions post that has its own ACL" do
+    account = fake_account!()
+    admin = fake_admin!(account)
+    post = publish_post(admin, "public")
+
+    in_boundary_details(admin, account, post, fn view ->
+      view
+      |> element("#{editor(post)} [data-role=action_toggle_reply]")
+      |> render_click()
+
+      change_audience(view, post, "mentions")
+    end)
+
+    {:ok, acl} = Acls.get_object_custom_acl(post)
+
+    in_boundary_details(admin, account, post, fn view ->
+      assert has_element?(view, "#{editor(acl)} [data-role=action_toggle_read][disabled]")
+
+      view
+      |> with_target(editor(acl))
+      |> render_click("toggle_action_allowed", %{"action" => "read", "allowed" => true})
+    end)
+
+    guest = Bonfire.Boundaries.Circles.get_id!(:guest)
+    refute Acls.object_custom_acl_grants?(post, [guest], :read, true)
+    refute Bonfire.Boundaries.can?(fake_user!(fake_account!()), :read, post)
+  end
+
+  test "someone who may only configure the post can edit its boundary, and sees their own permissions",
+       %{me: me} do
+    post = publish_post(me, "public")
+    account = fake_account!()
+    moderator = fake_user!(account)
+    {:ok, acl} = Acls.create(%{named: %{name: "moderators"}}, current_user: me)
+    Bonfire.Boundaries.Grants.grant(moderator.id, acl.id, [:configure], true, current_user: me)
+    Bonfire.Boundaries.Controlleds.add_acls(post.id, [acl.id], current_user: me)
+
+    conn(user: moderator, account: account)
+    |> visit("/post/#{post.id}")
+    |> open_boundary_details()
+    |> assert_has("button", text: "Edit boundaries")
+    |> assert_has("[data-role=your_permissions]", text: "configure")
+    |> refute_has("[data-id=boundary_details]", text: "You have full control")
+  end
+
+  defp editor(%Bonfire.Data.AccessControl.Acl{id: id}),
+    do: "#customize_boundary_set_acl_#{id}_#{id}"
+
+  defp editor(post), do: "#customize_boundary_set_acl_#{post.id}"
+
+  # reading off for everyone, then allowed for local users
+  defp allow_locals_to_read_only(view, editor) do
+    local = Bonfire.Boundaries.Circles.get_id!(:local)
+    view |> element("#{editor} [data-role=action_toggle_read]") |> render_click()
+
+    view
+    |> with_target(editor)
+    |> render_click("toggle_action_exception", %{"action" => "read", "circle_id" => local})
+
+    local
+  end
+
+  defp change_audience(view, acl_or_post, preset) do
+    view
+    |> element("#boundaries_acl_set_acl_#{acl_or_post.id} button[phx-value-id=#{preset}]")
+    |> render_click()
+  end
+
+  defp in_boundary_details(user, account, post, fun) do
+    conn(user: user, account: account)
+    |> visit("/post/#{post.id}")
+    |> open_boundary_details()
+    |> PhoenixTest.unwrap(fn view ->
+      fun.(view)
+      render(view)
+    end)
+  end
+
+  defp toggle(me, account, post, editor, action) do
+    in_boundary_details(me, account, post, fn view ->
+      view
+      |> element("#{editor} [data-role=action_toggle_#{action}]:not([disabled])")
+      |> render_click()
+    end)
   end
 
   defp open_boundary_details(session) do

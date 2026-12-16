@@ -20,7 +20,7 @@
         />
       </section>
     {#match nil}
-      <div :if={@usage == :ops}>
+      <div :if={@usage == :ops} class="pt-4">
         <Bonfire.UI.Boundaries.InstancePermissionsLive
           id={"instance_permissions_#{id(@acl)}"}
           acl={@acl}

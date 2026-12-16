@@ -10,7 +10,8 @@
     </div>
 
     <Bonfire.UI.Boundaries.YourRoleLive
-      is_caretaker={@is_caretaker}
+      is_caretaker={@has_full_control}
+      may_edit={@is_caretaker}
       role_name={@role_name}
       scope={@scope}
       role_permissions={@role_permissions}

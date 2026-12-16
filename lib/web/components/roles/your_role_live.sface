@@ -8,7 +8,7 @@
       </div>
     </div>
   {#else}
-    <div class="p-4">
+    <div class="p-4" data-role="your_permissions">
       <div class="flex items-center gap-2 mb-3">
         <#Icon iconify="ph:shield-duotone" class="size-4 shrink-0 text-muted" />
         <span class="text-xs font-medium uppercase tracking-wider text-muted">{@label || l("Your permissions")}</span>
@@ -23,7 +23,7 @@
             {permission_or_verb}
           </span>
         </div>
-        <div class="text-xs text-subtle mt-2">{l("Set by the author.")}</div>
+        <div :if={!@may_edit} class="text-xs text-subtle mt-2">{l("Set by the author.")}</div>
       {#else}
         <div class="text-sm text-muted">{l("No specific permissions found.")}</div>
       {/if}

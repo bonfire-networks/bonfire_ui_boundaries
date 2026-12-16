@@ -60,6 +60,9 @@ defmodule Bonfire.UI.Boundaries.PerActionDefaultsLive do
     end
   end
 
+  @doc "The verbs of all the actions, as atoms."
+  def verbs, do: @actions |> Enum.flat_map(& &1.verbs) |> Enum.map(&maybe_to_atom/1)
+
   @doc "Groups the action states into the panel's sections: replies and quotes, then reading (which changes who can access the post)."
   def sections(action_states) do
     {reading, interactions} = Enum.split_with(action_states, &(&1.key == "read"))
@@ -133,6 +136,10 @@ defmodule Bonfire.UI.Boundaries.PerActionDefaultsLive do
     exclude = exclude_circle_ids()
     Enum.reject(my_circles || [], fn c -> uid(c) in exclude end)
   end
+
+  @doc "IDs of the circles this panel can give access to: the exceptions it lists, and anyone."
+  def grantable_circle_ids(my_circles),
+    do: [anyone_circle_id() | Enum.map(exception_circles(my_circles), &uid/1)]
 
   @doc """
   True if the circle should render as "checked" under the action's Except list.

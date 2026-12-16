@@ -1,0 +1,123 @@
+<div data-role="circle_people">
+  <form
+    :if={@may_add}
+    id="add_members"
+    phx-change="change"
+    phx-target="#circle_members"
+    class="flex items-center gap-3 px-4 py-2 border-b-hair border-divider transition-colors focus-within:bg-fill"
+  >
+    <span
+      class="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-divider text-muted"
+      aria-hidden="true"
+    >
+      <#Icon iconify="heroicons:plus" class="size-4" />
+    </span>
+    <label for="multi_select_circle_members_text_input" class="sr-only">{l("Add someone")}</label>
+    <div class="flex-1 min-w-0">
+      <Bonfire.UI.Common.MultiselectLive
+        implementation={:live_select}
+        mode={:single}
+        variant={:inline}
+        form_input_name="circle_members"
+        field={:add_to_circles}
+        debounce={300}
+        event_target="#circle_members"
+        label={l("Add someone")}
+      />
+    </div>
+  </form>
+
+  <ul :if={@members != %{}} role="list" class="divide-hair divide-divider">
+    {#for %{subject_id: id} = member <- LiveHandler.newest_members_first(@members)}
+      <li id={"member-#{id}"} class="flex items-center gap-3 px-4 py-3 min-h-16">
+        {#if id == @removed_id}
+          <p role="status" class="flex-1 min-w-0 truncate type-meta text-muted">{l("%{name} removed", name: Bonfire.Boundaries.LiveHandler.subject_name(e(member, :subject, nil)))}</p>
+          <button
+            type="button"
+            id={"undo-remove-#{id}"}
+            data-role="undo_remove"
+            phx-click="undo_remove"
+            phx-target={@event_target}
+            phx-value-subject={id}
+            phx-mounted={JS.focus()}
+            class="btn btn-sm btn-ghost shrink-0 -mr-3 opaque-on-click"
+          >{l("Undo")}</button>
+        {#else}
+          {#case member}
+            {#match %{subject: %{profile: %{id: _} = profile} = subject}}
+              <StatelessComponent
+                module={maybe_component(Bonfire.UI.Me.ProfileItemLive, @__context__)}
+                showing_within={:widget_row}
+                inline
+                show_summary
+                profile={profile}
+                character={e(subject, :character, nil)}
+                parent_id={deterministic_dom_id(__MODULE__, id, "person", @parent_id)}
+              />
+              {#if current_user_id(@__context__) && current_user_id(@__context__) != id}
+                {#if e(@follow_states, id, :followed?, false)}
+                  <span class="sr-only">{l("Following")}</span>
+                {#else}
+                  <StatefulComponent
+                    module={maybe_component(Bonfire.UI.Social.Graph.FollowButtonLive, @__context__)}
+                    id={ComponentID.new(Bonfire.UI.Social.Graph.FollowButtonLive, id, @parent_id)}
+                    object_id={id}
+                    path={path(subject)}
+                    follows_me={e(@follow_states, id, :follows_me?, false)}
+                    hide_icon
+                    verb_already={l("Following")}
+                    with_bell={false}
+                    container_class="shrink-0"
+                    class="btn btn-sm btn-soft"
+                  />
+                {/if}
+              {/if}
+            {#match _}
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-fill-strong" aria-hidden="true">
+                <#Icon iconify="ph:globe-duotone" class="size-5 text-muted" />
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="type-name truncate">{Bonfire.Boundaries.LiveHandler.subject_name(e(member, :subject, nil))}</p>
+                <p class="type-meta text-muted">{l("Instance")}</p>
+              </div>
+          {/case}
+          <button
+            :if={@may_remove}
+            type="button"
+            id={"remove-#{id}"}
+            data-role="remove_user"
+            phx-mounted={if id == @restored_id, do: JS.focus()}
+            phx-click="remove"
+            phx-target={@event_target}
+            phx-value-subject={id}
+            class="btn btn-sm btn-circle btn-ghost shrink-0 -mr-2 text-muted hover:text-base-content focus-ring touch-target-expanded opaque-on-click"
+          >
+            <span class="touch-target-hit-area" aria-hidden="true" />
+            <span class="sr-only">{l("Remove")} {Bonfire.Boundaries.LiveHandler.subject_name(e(member, :subject, nil))}</span>
+            {!-- not from ph: people can pick the duotone weight for those icons, which draws a tinted square behind the cross --}
+            <#Icon iconify="heroicons:x-mark" class="size-4" aria-hidden="true" />
+          </button>
+        {/if}
+      </li>
+    {/for}
+  </ul>
+
+  <p :if={@members == %{}} id="no-members" class="px-4 py-12 text-center type-body text-muted text-balance">
+    {#if @may_add}
+      {l(
+        "No one here yet. Once you add people, you can post to just them and read their posts in one place."
+      )}
+    {#else}
+      {l("This circle has no members yet")}
+    {/if}
+  </p>
+
+  {!-- with the guest link, as guests have no socket to load more with --}
+  <Bonfire.UI.Common.LoadMoreLive
+    live_handler="Bonfire.Boundaries.Circles"
+    page_info={@page_info}
+    infinite_scroll
+    hide_if_no_more
+    target={@event_target}
+  />
+</div>

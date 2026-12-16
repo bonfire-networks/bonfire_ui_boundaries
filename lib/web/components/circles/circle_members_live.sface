@@ -7,7 +7,7 @@
     {/if}
     <#slot />
     {!-- on the admin circle, a pick opens the confirmation to make them an admin (see `LiveHandler.add_member/2`), and no one is added to the circle directly --}
-    <div :if={(@is_admin_circle || !@read_only) && @show_add} class="flex flex-col gap-3 mt-2 px-2">
+    <div :if={(@is_admin_circle || !@read_only) && @show_add} class="flex flex-col gap-3 mt-4 px-2">
       <div class="flex flex-col gap-2 w-full">
         {#if @show_add != :manual}
           <form id="add_members" phx-change="change" phx-target="#circle_members" class="w-full flex-1">
@@ -90,21 +90,6 @@
             {lp("%{count} entry", "%{count} entries", count, count: count)}
           {/if}
         </span>
-
-        {#if @with_batch_follow && current_user_id(@__context__)}
-          <a
-            phx-click={click_with_data_id("#circle_members", "a", "follow")}
-            data-count={count}
-            rel="noopener noreferrer"
-            phx-disable-with={l("Following all...")}
-            class="btn btn-sm btn-primary"
-          >
-            <div class="flex items-center gap-2">
-              <div iconify="heroicons-solid:user-add" class="size-4 shrink-0" aria-hidden="true" />
-              <span>{l("Follow all members")}</span>
-            </div>
-          </a>
-        {/if}
       </div>
       <ul role="list" class="list   divide-hair divide-divider">
         {#for {id, member} <- @members}

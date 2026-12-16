@@ -85,6 +85,43 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
     end
   end
 
+  # puts back the person just removed from the circle page's list, as their row offers
+  def handle_event("undo_remove", %{"subject" => id}, socket) do
+    case e(assigns(socket), :members, %{})[id] do
+      %{subject: %{} = subject} -> add_member(subject, assign(socket, restored_id: id))
+      _ -> {:noreply, socket}
+    end
+  end
+
+  # everyone loaded in the circle page's list and neither followed nor asked yet, looked up again here as some may have been followed one by one since
+  def handle_event("follow_all", _params, socket) do
+    current_user = current_user_required!(socket)
+    # not the person just removed, whose row is only there to offer Undo
+    ids = people_ids(socket) -- [e(assigns(socket), :removed_id, nil)]
+
+    to_follow =
+      ids -- [id(current_user) | followed_ids(current_user, ids) ++ asked_ids(current_user, ids)]
+
+    if to_follow != [],
+      do:
+        maybe_apply(
+          Bonfire.Social.Graph.Follows.LiveHandler,
+          :handle_event,
+          ["follow", %{"id" => Enum.join(to_follow, ",")}, socket],
+          fallback_return: {:noreply, socket}
+        )
+
+    {:noreply,
+     socket
+     # so Follow all isn't offered for them again; `followed?` stays, as it would take their button away
+     |> update(:follow_states, fn states ->
+       Map.new(states, fn {id, state} ->
+         {id, if(id in ids, do: %{state | asked?: true}, else: state)}
+       end)
+     end)
+     |> inline_list_changed()}
+  end
+
   def handle_event("remove_from_circle", %{"subject_id" => subject}, socket) do
     current_user = current_user_required!(socket)
     id = uid!(e(assigns(socket), :circle, nil))
@@ -100,30 +137,6 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
         error(other)
 
         {:noreply, assign_flash(socket, :error, l("Could not remove from circle"))}
-    end
-  end
-
-  def handle_event("toggle_circles_nav_visibility", _params, socket) do
-    debug("toggle_circles_nav_visibility")
-
-    with {:ok, settings} <-
-           Bonfire.Common.Settings.set(
-             %{
-               Bonfire.UI.Boundaries.MyCirclesLive => %{
-                 show_circles_nav_open:
-                   !Bonfire.Common.Settings.get(
-                     [Bonfire.UI.Boundaries.MyCirclesLive, :show_circles_nav_open],
-                     true,
-                     socket
-                   )
-               }
-             },
-             current_user: current_user(socket)
-           ) do
-      {
-        :noreply,
-        socket |> maybe_assign_context(settings)
-      }
     end
   end
 
@@ -415,7 +428,8 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
                Enum.map(members, &{&1.subject_id, &1}) |> Map.new()
              ),
            page_info: page_info
-         )}
+         )
+         |> inline_list_changed()}
 
       _ ->
         debug(assigns(socket), "Dunno what circle to paginate for")
@@ -781,13 +795,104 @@ defmodule Bonfire.Boundaries.Circles.LiveHandler do
 
   @doc "Shows `subject` in a circle members list (`CircleMembersLive`) that has just gained them, without reloading the list."
   def put_member(socket, id, subject) do
-    assign(socket,
+    removed_id = e(assigns(socket), :removed_id, nil)
+
+    socket
+    |> assign(
       members:
         Map.merge(
           %{id => %{subject_id: id, subject: load_member_subject(id, subject, socket)}},
           e(assigns(socket), :members, %{})
-        )
+        ),
+      # their row no longer offers Undo, if it did
+      removed_id: if(removed_id != id, do: removed_id)
     )
+    |> inline_list_changed()
+  end
+
+  @doc "Takes someone who was removed out of a circle members list. The circle page's `inline` list keeps their row, to offer Undo in it, until the next removal."
+  def drop_member(%{assigns: %{inline: true}} = socket, id) do
+    socket
+    |> update(:members, &Map.drop(&1, [e(assigns(socket), :removed_id, nil)]))
+    |> assign(removed_id: id, restored_id: nil)
+    |> inline_list_changed()
+  end
+
+  def drop_member(socket, id), do: update(socket, :members, &Map.drop(&1, [id]))
+
+  @doc """
+  After the circle page's `inline` list gained or lost someone: loads how the viewer and the new members follow each other (three queries for all of them), and tells the page its count and whether Follow all has anyone left to follow. Any other list is returned as is.
+  """
+  def inline_list_changed(%{assigns: %{inline: true} = assigns} = socket) do
+    current_user = current_user(socket)
+    follow_states = load_follow_states(socket, current_user)
+
+    left_to_follow =
+      for {id, %{followed?: false, asked?: false}} <- follow_states,
+          id not in [assigns.removed_id, id(current_user)],
+          is_map_key(assigns.members, id),
+          do: id
+
+    if socket_connected?(socket),
+      do:
+        send_self(
+          member_count: Circles.count_members(assigns.circle_id),
+          # one person is followed from their own row
+          show_follow_all: length(left_to_follow) > 1
+        )
+
+    assign(socket, follow_states: follow_states)
+  end
+
+  def inline_list_changed(socket), do: socket
+
+  @doc "Members in the order `Circles.list_members/2` gives them, newest first. Someone just added has no entry id yet, so comes before the rest."
+  def newest_members_first(members) do
+    members
+    |> Map.values()
+    |> Enum.sort_by(&{is_nil(e(&1, :id, nil)), e(&1, :id, nil)}, :desc)
+  end
+
+  defp load_follow_states(socket, current_user) do
+    known = e(assigns(socket), :follow_states, %{})
+
+    case people_ids(socket) -- Map.keys(known) do
+      new_ids when new_ids != [] and not is_nil(current_user) ->
+        followed = followed_ids(current_user, new_ids)
+        asked = asked_ids(current_user, new_ids)
+
+        followers =
+          maybe_apply(Bonfire.Social.Graph.Follows, :follower_ids, [current_user, new_ids],
+            fallback_return: []
+          )
+
+        new_ids
+        |> Map.new(
+          &{&1,
+           %{followed?: &1 in followed, asked?: &1 in asked, follows_me?: &1 in followers}}
+        )
+        |> Map.merge(known)
+
+      _ ->
+        known
+    end
+  end
+
+  defp followed_ids(current_user, ids),
+    do:
+      maybe_apply(Bonfire.Social.Graph.Follows, :followed_ids, [current_user, ids],
+        fallback_return: []
+      )
+
+  defp asked_ids(current_user, ids),
+    do:
+      maybe_apply(Bonfire.Social.Graph.Follows, :requested_ids, [current_user, ids],
+        fallback_return: []
+      )
+
+  # the members who are people: an instance can be in a circle but has no profile, and is not followed
+  defp people_ids(socket) do
+    for {id, %{subject: %{profile: %{id: _}}}} <- e(assigns(socket), :members, %{}), do: id
   end
 
   # Ensure the optimistically-added member renders with its name/avatar instead of

@@ -6,10 +6,6 @@ defmodule Bonfire.UI.Boundaries.MyCirclesPageLive do
     icon: "ph:circle-duotone"
   )
 
-  declare_module_optional(l("Circles page link in sidebar nav"),
-    default: true
-  )
-
   on_mount {LivePlugs, [Bonfire.UI.Me.LivePlugs.LoadCurrentUser]}
 
   def mount(_params, _session, socket) do

@@ -5,6 +5,7 @@ defmodule Bonfire.UI.Boundaries.YourRoleLive do
   prop label, :string, default: "Your permissions"
   prop role_permissions, :any, default: nil
   prop is_caretaker, :boolean, default: true
+  prop may_edit, :boolean, default: false
   prop scope, :any, default: nil
 
   def verb_order, do: Config.get!(:preferred_verb_order)

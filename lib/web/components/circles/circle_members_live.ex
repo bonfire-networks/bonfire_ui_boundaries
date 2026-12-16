@@ -21,11 +21,42 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
   prop read_only, :boolean, default: false
   prop show_add, :any, default: nil
   prop show_remove, :boolean, default: nil
-  prop with_batch_follow, :boolean, default: false
   prop local_only, :boolean, default: false
   prop preview_members, :list, default: []
 
+  @doc "The circle page's list: the first row adds someone, rows are quiet, and a removed person's row offers Undo until the next removal."
+  prop inline, :boolean, default: false
+
+  @doc "With `inline`, the member just removed, whose row offers Undo."
+  data removed_id, :string, default: nil
+
+  @doc "With `inline`, the member Undo just put back, whose × takes the focus Undo had."
+  data restored_id, :string, default: nil
+
+  @doc "With `inline`, `%{member_id => %{followed?: _, asked?: _, follows_me?: _}}`, as it was when each member was loaded, so a button stays in place once pressed. Follow all only marks them `asked?`."
+  data follow_states, :map, default: %{}
+
   slot default, required: false
+
+  def render(%{inline: true} = assigns) do
+    ~F"""
+    <div id="circle_members">
+      <Bonfire.UI.Boundaries.CirclePeopleLive
+        members={@members}
+        removed_id={@removed_id}
+        restored_id={@restored_id}
+        follow_states={@follow_states}
+        may_add={!@read_only and @show_add == true}
+        may_remove={!@read_only}
+        page_info={@page_info}
+        event_target={@myself}
+        parent_id={@id}
+      />
+    </div>
+    """
+  end
+
+  def render(assigns), do: render_sface(assigns)
 
   # the search offers only users (`do_results_for_multiselect/2`)
   def search_label(true = _is_admin_circle),
@@ -218,7 +249,8 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
          page_info: page_info,
          total_count: total_members_count,
          blocked_circle_ids: blocked_circle_ids
-       )}
+       )
+       |> LiveHandler.inline_list_changed()}
 
       # else other ->
       #   error(other)
@@ -250,6 +282,17 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
     selected_member = decode_selected_member(json_string)
 
     if selected_member do
+      # empties the field for the next person: `current_text` too, as `LiveSelectIntegrationLive` keeps the typed text otherwise
+      if e(assigns(socket), :inline, false),
+        do:
+          maybe_send_update(
+            LiveSelect.Component,
+            "multi_select_#{field_name}_live_select_component",
+            value: nil,
+            current_text: "",
+            options: []
+          )
+
       LiveHandler.add_member(selected_member, socket)
     else
       {:noreply, socket}
@@ -344,7 +387,7 @@ defmodule Bonfire.UI.Boundaries.CircleMembersLive do
     with {:ok, _} <- remove_member(id, socket) do
       {:noreply,
        socket
-       |> update(:members, &Map.drop(&1, [id]))
+       |> LiveHandler.drop_member(id)
        |> assign_flash(:info, l("Removed from circle!"))}
     else
       other ->

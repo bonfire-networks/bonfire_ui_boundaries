@@ -47,7 +47,10 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
   def verb_order, do: Config.get!(:preferred_verb_order)
 
   def update(assigns, socket) do
-    socket = socket |> assign(assigns)
+    socket =
+      socket
+      |> maybe_reset_verb_permissions(assigns)
+      |> assign(assigns)
 
     {verb_permissions, extracted_users} =
       determine_verb_permissions_and_users(assigns(socket), socket)
@@ -117,6 +120,16 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
       |> assign_per_action_state()
     }
   end
+
+  # changing an object's audience also removes grants, so those kept here since opening the editor are out of date
+  defp maybe_reset_verb_permissions(
+         %{assigns: %{setting_boundaries: :edit_object, to_boundaries: previous}} = socket,
+         %{to_boundaries: new}
+       )
+       when previous != new,
+       do: assign(socket, :verb_permissions, %{})
+
+  defp maybe_reset_verb_permissions(socket, _assigns), do: socket
 
   defp assign_per_action_state(socket) do
     verb_permissions = e(assigns(socket), :verb_permissions, %{})
@@ -520,6 +533,16 @@ defmodule Bonfire.UI.Boundaries.CustomizeBoundaryLive do
     {"nobody",
      Bonfire.UI.Boundaries.PerActionDefaultsLive.preset_block_circle_ids(preset_boundary, verbs)}
   end
+
+  # `read_only` is a server-side rule too, not only disabled controls: an admin may edit a built-in preset, but not from one object's boundary details
+  def handle_event(event, _params, %{assigns: %{read_only: true}})
+      when event in [
+             "toggle_action_allowed",
+             "toggle_action_exception",
+             "edit_verb_value",
+             "remove_from_acl"
+           ],
+      do: {:error, :not_permitted}
 
   def handle_event(
         "toggle_action_allowed",

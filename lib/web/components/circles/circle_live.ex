@@ -24,6 +24,7 @@ defmodule Bonfire.UI.Boundaries.CircleLive do
      |> assign(:members, [])
      |> assign(:member_count, 0)
      |> assign(:preview_members, [])
+     |> assign(:show_follow_all, false)
      |> assign(:is_member, false)
      |> assign(:created_ago, nil)
      |> assign(:is_caretaker, false)

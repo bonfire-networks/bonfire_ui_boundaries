@@ -3,6 +3,7 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
   # TODO: make stateful?
 
   alias Bonfire.Boundaries.Acls
+  alias Bonfire.Boundaries.Controlleds
   alias Bonfire.Boundaries.Roles
 
   # Tip: use `BoundaryIconLive` unless you don't want to preload boundaries, and instead a parent component is providing the `object_boundary` data
@@ -11,6 +12,7 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
   prop object_type, :any, default: nil
   prop boundary_preset, :any, default: nil
   prop is_caretaker, :any, default: nil
+  prop has_full_control, :boolean, default: false
 
   prop scope, :any, default: nil
   prop phx_target, :any, default: nil
@@ -36,18 +38,23 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
       end
       |> debug("role")
 
-    is_caretaker = role_atom == :administer
+    # not only with every verb: an author who turned replies off for everyone lacks `:reply` here, and must still be able to turn them on again
+    is_caretaker =
+      role_atom == :administer or
+        may_configure?(assigns[:object_boundary], assigns[:__context__])
 
     assigns
     |> assign(
       role_name: role_name,
       is_caretaker: is_caretaker,
+      has_full_control: role_atom == :administer,
       role_permissions: permissions
     )
     |> assign(
       for_view_edit(
         is_caretaker,
         assigns[:object_id],
+        assigns[:object_type],
         assigns[:boundary_preset],
         assigns[:__context__]
       )
@@ -55,7 +62,14 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
     |> render_sface()
   end
 
-  defp for_view_edit(true, object_id, _boundary_preset, context) when is_binary(object_id) do
+  # read from the loaded verbs, as this renders once per activity
+  defp may_configure?(%{object_id: _, verbs: verbs} = boundary, context) when is_list(verbs),
+    do: Boundaries.can?(context, :configure, boundary) == true
+
+  defp may_configure?(_, _), do: false
+
+  defp for_view_edit(true, object_id, object_type, _boundary_preset, context)
+       when is_binary(object_id) do
     # TODO: move logic to contexts
 
     # for caretaker
@@ -78,6 +92,7 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
 
     [
       # boundary_preset: e(List.first(to_boundaries), boundary_preset),
+      boundary_preset: current_audience(object_id, object_type),
       #  TODO: this seems unused by SetBoundariesLive, do we need to compute to_circles instead?
       to_boundaries: to_boundaries,
       preset_acls: preset_acls,
@@ -88,7 +103,19 @@ defmodule Bonfire.UI.Boundaries.BoundaryDetailsLive do
     |> debug("view boundaries")
   end
 
-  defp for_view_edit(_, _, boundary_preset, _), do: [boundary_preset: boundary_preset]
+  defp for_view_edit(_, _, _, boundary_preset, _), do: [boundary_preset: boundary_preset]
+
+  # looked up again rather than taken from the boundary loaded with the page, which is out of date once the audience is changed here: the editor decides from it what may be changed
+  defp current_audience(object_id, object_type) do
+    custom = {"custom", l("Custom")}
+    preset = Controlleds.list_presets_on_objects([object_id])[object_id]
+
+    Bonfire.Boundaries.Presets.preset_boundary_tuple_from_acl(
+      %{object_id: object_id, preset: preset},
+      object_type,
+      custom_tuple: custom
+    ) || custom
+  end
 
   def list_object_boundaries_for_editing(object, _current_user) do
     # TODO: move logic to contexts

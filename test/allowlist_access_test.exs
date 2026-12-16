@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Boundaries.AllowlistAccessTest do
-  @moduledoc "Who may change the instance allowlist is who its tab declares (`declare_instance_tab(:remote_allow_list, access: [edit: :block, read: :mediate])`), on the page and in `Bonfire.Boundaries.Allowlist`. See `team-docs/plans/settings-bug-batch-1.md` (A5)."
+  @moduledoc "Who may change the instance allowlist is who its tab declares (`declare_instance_tab(:remote_allow_list, access: [edit: :block, read: :mediate])`), on the page and in `Bonfire.Boundaries.Allowlist`."
   use Bonfire.UI.Boundaries.ConnCase, async: false
   @moduletag :ui
 

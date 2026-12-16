@@ -8,16 +8,6 @@
     />
   {#else}
     <div>
-      <div :if={!@setting_boundaries}>
-        <div class="p-4 border-b border-divider">
-          <span class="text-sm text-muted">
-            {l(
-              "Boundaries define and enforce rules that can be used to control access and permissions to content or functionality. A boundary preset can apply to one or more users and circles."
-            )}
-          </span>
-        </div>
-      </div>
-
       {#case {e(@acls, []), e(@system_acls, [])}}
         {#match {custom_acls, system_acls}}
           <ul role="list" class="list">
@@ -63,7 +53,7 @@
                       <div class="text-sm font-medium">{e(acl, :named, :name, nil) || e(acl, :stereotyped, :named, :name, nil) || l("Untitled")}</div>
                       <Bonfire.UI.Boundaries.AclSubjectsPreviewLive
                         grants={e(acl, :grants, [])}
-                        count_label={l("audiences")}
+                        counted_as={:audiences}
                         accent_class="text-muted"
                       />
                     </div>

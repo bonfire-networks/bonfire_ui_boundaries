@@ -1,12 +1,6 @@
 <div>
-  <div class="flex items-start justify-between gap-4">
-    <p class="text-sm text-muted">
-      {l(
-        "Grant instance-wide capabilities to circles or people. Everything here applies across the whole instance, so changes are deliberate: you're in view mode until you choose to edit."
-      )}
-    </p>
+  <div :if={@can_edit} class="flex justify-end">
     <button
-      :if={@can_edit}
       type="button"
       data-role="toggle_edit"
       phx-click="toggle_edit"

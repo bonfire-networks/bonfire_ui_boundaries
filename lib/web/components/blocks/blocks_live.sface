@@ -6,13 +6,6 @@
       circle={@circle}
       name={@name}
       title={@title}
-      description={@description ||
-        if @scope == :instance_wide,
-          do:
-            l(
-              "Silenced users and instances are hidden from feeds and notifications on this instance. They won't appear in posts, mentions, or messages, but can still see public content."
-            ),
-          else: l("You will not receive any updates from the users or instances on this list")}
       circle_type={:silence}
       scope={@scope}
       showing_within={@block_type}
@@ -31,16 +24,6 @@
       circle={@circle}
       name={@name}
       title={@title}
-      description={@description ||
-        if @scope == :instance_wide,
-          do:
-            l(
-              "Blocked users and instances are completely blocked from this instance. This combines both silencing (they won't appear in feeds) and ghosting (mutual invisibility). This is the strongest form of blocking available."
-            ),
-          else:
-            l(
-              "Users or instances on this list are completely blocked. This is a bidirectional block - you won't see their content and they won't see yours."
-            )}
       circle_type={:block}
       scope={@scope}
       showing_within={@block_type}
@@ -60,16 +43,6 @@
       circle={@circle}
       name={@name}
       title={@title}
-      description={@description ||
-        if @scope == :instance_wide,
-          do:
-            l(
-              "Ghosted users and instances cannot see or interact with anyone on this instance. This is a stronger form of blocking where they are completely invisible to each other."
-            ),
-          else:
-            l(
-              "Users or instances on this list will not be able to see or interact with you or your content"
-            )}
       circle_type={:ghost}
       scope={@scope}
       showing_within={@block_type}

@@ -1,5 +1,14 @@
 defmodule Bonfire.UI.Boundaries.RolesLive do
   use Bonfire.UI.Common.Web, :stateful_component
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_instance_roles,
+    name: l("Instance roles"),
+    parent: :boundaries_section,
+    link: "/settings/instance/boundaries/roles",
+    scopes: [:instance],
+    order: 10,
+    access: [edit: :configure, read: :assign]
+  )
   alias Bonfire.Boundaries.Roles
 
   # role changes are saved as instance settings, which need `:configure`

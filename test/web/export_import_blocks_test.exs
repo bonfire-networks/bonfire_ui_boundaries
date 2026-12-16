@@ -220,7 +220,7 @@ defmodule Bonfire.UI.Boundaries.ExportImportBlocksTest do
       conn
       |> visit("/settings/user/blocks_import")
       |> assert_has("#import_type")
-      |> assert_has("button", text: "Upload")
+      |> assert_has("button", text: "Import")
     end
   end
 

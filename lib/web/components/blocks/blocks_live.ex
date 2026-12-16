@@ -5,7 +5,6 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
   prop selected_tab, :any
   prop name, :string, default: nil
   prop title, :string, default: nil
-  prop description, :string, default: nil
   prop blocks, :list, default: []
   prop page_info, :any
   prop scope, :any, default: nil
@@ -79,7 +78,6 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
        block_type: block_type,
        # Keep title so it can be passed to child components
        title: e(assigns, :title, nil),
-       description: e(assigns, :description, nil),
        #  current_user: current_user,
        circle: if(is_map(circle), do: circle),
        circle_id: id(circle),

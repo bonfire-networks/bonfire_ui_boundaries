@@ -9,8 +9,21 @@ defmodule Bonfire.UI.Boundaries.AclSubjectsPreviewLive do
   alias Bonfire.Boundaries.Grants
 
   prop grants, :any, default: []
-  # label shown after the subject count (defaults to "items")
-  prop count_label, :string, default: nil
+  # what the subjects are counted as, `:items` or `:audiences`
+  prop counted_as, :atom, default: :items
   # tailwind colour class for the fallback (circle/named) subject icon
   prop accent_class, :string, default: "text-primary"
+
+  @doc """
+  The count of a preset's subjects, in words.
+
+      iex> count_text(:audiences, 1)
+      "1 audience"
+      iex> count_text(:items, 3)
+      "3 items"
+  """
+  def count_text(:audiences, count),
+    do: lp("%{count} audience", "%{count} audiences", count, count: count)
+
+  def count_text(_, count), do: lp("%{count} item", "%{count} items", count, count: count)
 end

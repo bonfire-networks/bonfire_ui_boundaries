@@ -1,5 +1,37 @@
 defmodule Bonfire.UI.Boundaries.BoundariesLive do
   use Bonfire.UI.Common.Web, :surface_live_view
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_circles,
+    name: l("Circles"),
+    parent: :boundaries_section,
+    link: "/settings/boundaries/circles",
+    scopes: [:user],
+    order: 9
+  )
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_roles,
+    name: l("Roles"),
+    parent: :boundaries_section,
+    link: "/settings/boundaries/roles",
+    scopes: [:user],
+    order: 10
+  )
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_acls,
+    name: l("Boundary presets"),
+    parent: :boundaries_section,
+    link: "/settings/boundaries/acls",
+    scopes: [:user],
+    order: 11
+  )
+
+  Bonfire.Common.Settings.declare_settings_category(:privacy_default_roles,
+    name: l("Instance-wide roles"),
+    parent: :boundaries_section,
+    link: "/settings/boundaries/default_roles",
+    scopes: [:user],
+    order: 12
+  )
   # import Untangle
 
   # alias Bonfire.Boundaries.Circles
@@ -112,7 +144,7 @@ defmodule Bonfire.UI.Boundaries.BoundariesLive do
        socket,
        selected_tab: tab,
        section: params["id"],
-       page_title: l("Boundary Presets"),
+       page_title: l("Boundary presets"),
        page_header_aside: [
          {Bonfire.UI.Boundaries.NewAclButtonLive,
           [

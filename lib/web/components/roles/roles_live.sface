@@ -1,12 +1,5 @@
 <div class="">
   <div>
-    <div class="flex flex-col">
-      <div class="px-4 py-3">
-        <span class="text-sm text-muted">
-          {l("Roles define sets of permissions which you can assign to users and circles")}</span>
-      </div>
-    </div>
-
     <div class="flex flex-col   divide-hair divide-divider">
       {!-- Built-in Roles Section (hidden when empty, collapsed by default) --}
       <div :if={not Enum.empty?(@builtin_roles)} x-data="{showBuiltIn: false}" class="p-4">

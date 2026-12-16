@@ -1,6 +1,15 @@
 defmodule Bonfire.UI.Boundaries.AllowlistLive do
   use Bonfire.UI.Common.Web, :stateful_component
 
+  Bonfire.Common.Settings.declare_settings_category(:federation_allowlist,
+    name: l("Federation allowlist"),
+    parent: :federation,
+    link: "/settings/instance/remote_allow_list",
+    scopes: [:instance],
+    order: 2,
+    access: [edit: :block, read: :mediate], if: {Bonfire.UI.Me.SettingsNavConditions, :allowlist_only?}
+  )
+
   Settings.declare_instance_tab(:remote_allow_list, access: [edit: :block, read: :mediate])
 
   prop selected_tab, :any

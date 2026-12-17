@@ -17,7 +17,11 @@
           <span class="type-body font-medium text-base-content">{BlockOwnLive.action(type)}</span>
           <span class="type-meta text-muted">{BlockOwnLive.summary(type, @is_instance)}</span>
         </span>
-        <span :if={@own[type]} data-role="limit_active" class="badge badge-sm badge-soft badge-primary shrink-0 mt-0.5">{l("On")}</span>
+        <span
+          :if={@own[type]}
+          data-role="limit_active"
+          class="badge badge-sm badge-soft badge-primary shrink-0 mt-0.5"
+        >{l("On")}</span>
       </label>
     </div>
   </fieldset>

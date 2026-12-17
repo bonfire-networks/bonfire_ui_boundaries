@@ -24,7 +24,10 @@ defmodule Bonfire.UI.Boundaries.BlockOwnLive do
 
   @doc "What the type does, in one sentence."
   def summary(type, is_instance \\ false)
-  def summary(:silence, true), do: l("You won't see posts, mentions or messages from anyone there.")
+
+  def summary(:silence, true),
+    do: l("You won't see posts, mentions or messages from anyone there.")
+
   def summary(:ghost, true), do: l("Nobody there can follow you or see what you share privately.")
   def summary(:silence, _), do: l("You won't see their posts, mentions or messages.")
   def summary(:ghost, _), do: l("They can't follow you or see what you share privately.")
@@ -37,7 +40,9 @@ defmodule Bonfire.UI.Boundaries.BlockOwnLive do
     [
       l("You will still be able to view profiles there or read posts using direct links."),
       l("You won't be able to follow anyone there."),
-      l("You will be able to undo this later but may not be able to see any activities you missed.")
+      l(
+        "You will be able to undo this later but may not be able to see any activities you missed."
+      )
     ]
   end
 
@@ -63,7 +68,9 @@ defmodule Bonfire.UI.Boundaries.BlockOwnLive do
     [
       l("You will still be able to view their profile or read their posts using direct links."),
       l("You won't be able to follow them."),
-      l("You will be able to undo this later but may not be able to see any activities you missed.")
+      l(
+        "You will be able to undo this later but may not be able to see any activities you missed."
+      )
     ]
   end
 

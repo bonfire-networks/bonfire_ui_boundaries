@@ -103,7 +103,11 @@ defmodule Bonfire.UI.Boundaries.InstanceMembersBlockTest do
     |> click_button("[data-role=instance_wide_block] button", "Unsilence instance-wide")
     |> assert_has("[role=alert]", text: "unsilenced instance-wide")
 
-    refute Bonfire.Federate.ActivityPub.Instances.instance_blocked?(peer, :silence, :instance_wide)
+    refute Bonfire.Federate.ActivityPub.Instances.instance_blocked?(
+             peer,
+             :silence,
+             :instance_wide
+           )
   end
 
   test "limiting an instance from the instances page talks about an instance, not a person", %{

@@ -1,4 +1,7 @@
-<div data-role="instance_wide_block" class="flex flex-col gap-3 p-3 rounded-box border border-divider">
+<div
+  data-role="instance_wide_block"
+  class="flex flex-col gap-3 p-3 rounded-box border border-divider"
+>
   <div>
     <div class="type-meta font-medium">{l("Everyone on this instance")}</div>
     <p class="my-0 mt-1 type-meta text-muted">{description(@type, @active, @is_local_user, @label)}</p>

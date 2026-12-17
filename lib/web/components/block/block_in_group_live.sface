@@ -17,7 +17,8 @@
     <form
       id={"block_in_group_#{@type}_#{id(@object) || @object}"}
       :on-submit="Bonfire.Boundaries.Blocks:block_scoped"
-      class="flex flex-col gap-2">
+      class="flex flex-col gap-2"
+    >
       <input type="hidden" name="id" value={id(@object) || @object}>
       <input type="hidden" name="scope" value={id(@scope) || @scope}>
       <input type="hidden" name="type" value={@type}>

@@ -332,7 +332,11 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       me: me,
       alice: alice
     } do
-      {:ok, _} = Bonfire.Boundaries.Blocks.block(alice, :silence, scope: :instance_wide, skip_boundary_check: true)
+      {:ok, _} =
+        Bonfire.Boundaries.Blocks.block(alice, :silence,
+          scope: :instance_wide,
+          skip_boundary_check: true
+        )
 
       conn
       |> open_limit_dialog(alice)
@@ -342,7 +346,12 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       |> assert_has("[role=alert]", text: "silenced")
 
       # mine, so it stays when the instance lifts theirs
-      {:ok, _} = Bonfire.Boundaries.Blocks.unblock(alice, :silence, scope: :instance_wide, skip_boundary_check: true)
+      {:ok, _} =
+        Bonfire.Boundaries.Blocks.unblock(alice, :silence,
+          scope: :instance_wide,
+          skip_boundary_check: true
+        )
+
       assert Bonfire.Boundaries.Blocks.is_blocked?(alice, :silence, current_user: me)
     end
 
@@ -363,7 +372,11 @@ defmodule Bonfire.UI.Boundaries.BlockTest do
       html =
         render_surface do
           ~F"""
-          <Bonfire.UI.Boundaries.LimitOrBlockLive __context__={@__context__} object={@object} label="Alice" />
+          <Bonfire.UI.Boundaries.LimitOrBlockLive
+            __context__={@__context__}
+            object={@object}
+            label="Alice"
+          />
           """
         end
 

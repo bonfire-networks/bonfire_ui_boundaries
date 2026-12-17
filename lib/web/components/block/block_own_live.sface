@@ -2,12 +2,12 @@
   <p class="my-0 type-meta">{undo_description(@type, @label)}</p>
   <div class="mt-4 flex gap-2">
     <button
-        :if={@modal_id}
-        type="button"
-        data-role="cancel_limit"
-        phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
-        class="btn btn-ghost flex-1 normal-case"
-      >{l("Cancel")}</button>
+      :if={@modal_id}
+      type="button"
+      data-role="cancel_limit"
+      phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
+      class="btn btn-ghost flex-1 normal-case"
+    >{l("Cancel")}</button>
     <button
       data-role={"un#{@type}"}
       :on-click={"Bonfire.Boundaries.Blocks:un#{@type}"}
@@ -31,12 +31,12 @@
     <Bonfire.UI.Boundaries.BlockUnfollowNotifyLive :if={@offer_unfollow_and_notify} type={@type} />
     <div class="flex gap-2">
       <button
-          :if={@modal_id}
-          type="button"
-          data-role="cancel_limit"
-          phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
-          class="btn btn-ghost flex-1 normal-case"
-        >{l("Cancel")}</button>
+        :if={@modal_id}
+        type="button"
+        data-role="cancel_limit"
+        phx-click={Bonfire.UI.Common.ReusableModalLive.close_js(@modal_id)}
+        class="btn btn-ghost flex-1 normal-case"
+      >{l("Cancel")}</button>
       <button
         data-role={@type}
         type="submit"

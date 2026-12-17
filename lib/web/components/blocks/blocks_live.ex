@@ -12,7 +12,9 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
   @doc "What being on the list means, shown above it."
   def description(:silence, :instance_wide),
     do:
-      l("Nobody on this instance sees posts, mentions or messages from the people and instances here.")
+      l(
+        "Nobody on this instance sees posts, mentions or messages from the people and instances here."
+      )
 
   def description(:ghost, :instance_wide),
     do:
@@ -29,7 +31,8 @@ defmodule Bonfire.UI.Boundaries.BlocksLive do
   def description(:ghost, _),
     do: l("The people and instances here can't follow you or see what you share privately.")
 
-  def description(:block, _), do: l("The people and instances here are both silenced and ghosted.")
+  def description(:block, _),
+    do: l("The people and instances here are both silenced and ghosted.")
 
   def update(assigns, socket) do
     context = assigns[:__context__] || assigns(socket)[:__context__]

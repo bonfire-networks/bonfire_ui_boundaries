@@ -274,4 +274,11 @@ defmodule Bonfire.UI.Boundaries.CirclePeopleTest do
     refute has_element?(view, "#add_members")
     refute has_element?(view, "[data-role=remove_user]")
   end
+
+  test "a path with a word instead of a circle id is a not found page, not a crash", %{conn: conn} do
+    assert {:error, :not_found} = Circles.get("members", current_user: nil)
+
+    assert_error_sent(404, fn -> get(conn, "/circle/members") end)
+    assert_error_sent(404, fn -> get(conn(), "/circle/members") end)
+  end
 end

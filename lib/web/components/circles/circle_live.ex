@@ -2,6 +2,8 @@ defmodule Bonfire.UI.Boundaries.CircleLive do
   use Bonfire.UI.Common.Web, :surface_live_view
   alias Bonfire.Boundaries.Circles
 
+  # a path word such as `members` in place of an id
+  on_mount {Bonfire.UI.Common.LivePlugs.RequireUidParams, ["id"]}
   on_mount {LivePlugs, [Bonfire.UI.Me.LivePlugs.LoadCurrentUser]}
 
   def mount(_params, _session, socket) do

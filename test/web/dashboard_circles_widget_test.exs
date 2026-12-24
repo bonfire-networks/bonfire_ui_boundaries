@@ -146,16 +146,14 @@ defmodule Bonfire.UI.Boundaries.DashboardCirclesWidgetTest do
     refute html_has_element?(html, "#circle-settings-test-circle-visibility")
   end
 
-  # The generated dashboard in `lib/` can come from a previously installed flavour, so verify Jacobin's intentional source-template omission directly.
+  # Jacobin leaves it out on purpose. Its dashboard is ember's page with the widgets its config lists, so check the page itself.
   if System.get_env("FLAVOUR") == "jacobin" do
-    test "does not register the circles widget in the Jacobin dashboard template" do
-      template_path =
-        Path.expand(
-          "../../../jacobin/priv/templates/lib/bonfire/web/views/dashboard_live.ex",
-          __DIR__
-        )
-
-      refute File.read!(template_path) =~ "Bonfire.UI.Boundaries.WidgetCirclesLive"
+    test "is not on Jacobin's dashboard", %{conn: conn} do
+      conn
+      |> visit("/dashboard")
+      |> wait_async()
+      |> assert_has("[data-id=dashboard_main] [data-widget-id]")
+      |> refute_has("[data-id=widget_circles]")
     end
   end
 

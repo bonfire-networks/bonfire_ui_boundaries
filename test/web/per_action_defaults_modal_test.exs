@@ -316,8 +316,8 @@ defmodule Bonfire.UI.Boundaries.PerActionDefaultsModalTest do
       view |> element("button[data-role=close-modal]") |> render_click()
 
       # the modal keeps its content for the closing transition
-      Process.sleep(400)
-      refute has_element?(view, "[data-role=action_toggle_read]"), "control: the details closed"
+      assert eventually(fn -> not has_element?(view, "[data-role=action_toggle_read]") end),
+             "control: the details closed"
 
       view
       |> element("[data-id=boundary_details] [data-role=open_modal]")

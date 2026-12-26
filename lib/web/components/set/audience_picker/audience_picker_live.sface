@@ -2,11 +2,12 @@
   <Dropdown
     id={@id}
     menu={false}
-    close_on_select={@mode != :visibility}
-    focus_on_open={"#" <> @id <> "_search"}
+    close_on_select
+    top_layer
+    wrapper_opts={["data-offset-above": "12"]}
+    focus_on_open={if @mode == :destination, do: "[aria-pressed=true]", else: "#" <> @id <> "_search"}
     position="bottom-start"
     wrapper_class="min-w-0 max-w-full"
-    wrapper_opts={["data-boundary": "form, #composer_container"]}
     trigger_class={"flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-sm font-medium focus-ring " <>
       if @mode == :visibility and
            (not Bonfire.UI.Common.SmartInputLive.public_audience?(@to_boundaries) or @to_circles != [] or
@@ -20,21 +21,24 @@
     <:trigger>
       <span class="flex min-w-0 items-center">
         <span class="sr-only">{if @mode == :destination, do: l("Post in"), else: l("Visible to")}</span>
-        {#if @context_group && topic_selected?(@context_group)}
-          {!-- Only the topic shows — the part worth checking; the group name is screen-reader text,
-              and the full group › topic path is in the tooltip and in the menu's section heading. --}
+        {#if @context_group}
+          {!-- on phones a topic shows with its group's picture, and the group's name is left to screen readers --}
           <span
             class="flex min-w-0 items-center gap-1.5"
-            title={"#{@context_group.group_name} › #{@context_group.name}"}
+            title={if topic_selected?(@context_group), do: "#{@context_group.group_name} › #{@context_group.name}"}
           >
-            <#Icon iconify="ph:users-three-duotone" class="size-4 shrink-0 opacity-70" />
-            <span data-role="destination_group" class="sr-only">{@context_group.group_name} ›</span>
-            <span data-role="destination_topic" class="min-w-[6ch] truncate">{@context_group.name}</span>
-          </span>
-        {#elseif @context_group}
-          <span class="flex min-w-0 items-center gap-1.5">
-            <#Icon iconify="ph:users-three-duotone" class="size-4 shrink-0 opacity-70" />
-            <span class="min-w-0 truncate">{e(@context_group, :group_name, nil) || @context_group.name}</span>
+            {#if e(@context_group, :group, nil)}
+              <Bonfire.UI.Boundaries.PostInPictureLive group={@context_group.group} />
+            {#else}
+              <#Icon iconify="ph:users-three-duotone" class="size-4 shrink-0 opacity-70" />
+            {/if}
+            {#if topic_selected?(@context_group)}
+              <span data-role="destination_group" class="max-sm:sr-only min-w-0 truncate">{@context_group.group_name}</span>
+              <span class="max-sm:sr-only shrink-0 text-muted">›</span>
+              <span data-role="destination_topic" class="min-w-[6ch] truncate">{@context_group.name}</span>
+            {#else}
+              <span class="min-w-0 truncate">{e(@context_group, :group_name, nil) || @context_group.name}</span>
+            {/if}
           </span>
         {#elseif @mode == :destination}
           <span class="flex items-center gap-1.5">
@@ -75,143 +79,108 @@
       class="flex min-h-0 flex-col p-1.5"
       style="max-height: calc(var(--dropdown-available-height, 24rem) - 2px)"
     >
-      {!-- inside the composer's form a nested form is dropped: the search form lives in a portal, joined by form= --}
-      <.portal id={@id <> "_search_portal"} target="body">
-        <.form
-          for={to_form(%{"search" => @search_term})}
-          id={@id <> "_search_owner"}
-          phx-submit="search"
-          phx-target={@myself}
-        >{""}</.form>{!-- .form needs a body; the input keeps its own phx-change (LiveViewTest needs it) --}
-      </.portal>
-      <div class="shrink-0">
-        <label for={@id <> "_search"} class="sr-only">
-          {if @mode == :destination, do: l("Search joined groups"), else: l("Search audiences")}
-        </label>
-        <input
-          id={@id <> "_search"}
-          type="search"
-          name="search"
-          value={@search_term}
-          placeholder={if @mode == :destination, do: l("Search joined groups…"), else: l("Search audiences…")}
-          phx-debounce="200"
-          phx-change="search"
-          phx-target={@myself}
-          form={@id <> "_search_owner"}
-          class="input input-bordered h-10 w-full text-base focus-ring"
-          autocomplete="off"
-        />
-      </div>
+      {#if @searchable?}
+        {!-- inside the composer's form a nested form is dropped: the search form lives in a portal, joined by form= --}
+        <.portal id={@id <> "_search_portal"} target="body">
+          <.form
+            for={to_form(%{"search" => @search_term})}
+            id={@id <> "_search_owner"}
+            phx-submit="search"
+            phx-target={@myself}
+          >{""}</.form>{!-- .form needs a body; the input keeps its own phx-change (LiveViewTest needs it) --}
+        </.portal>
+        <div class="mb-1 shrink-0">
+          <label for={@id <> "_search"} class="sr-only">
+            {l("Search audiences")}
+          </label>
+          <input
+            id={@id <> "_search"}
+            type="search"
+            name="search"
+            value={@search_term}
+            placeholder={l("Search audiences…")}
+            phx-debounce="200"
+            phx-change="search"
+            phx-target={@myself}
+            form={@id <> "_search_owner"}
+            class="input input-bordered h-10 w-full text-base focus-ring"
+            autocomplete="off"
+          />
+        </div>
+      {/if}
 
-      <div class="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {#case if @mode == :destination, do: visible_topics(@context_group, @search_term), else: []}
-          {#match []}
-          {#match topics}
-            <div
-              id={@id <> "_topics"}
-              data-role="destination_topics"
-              class="mb-1 border-b border-divider pb-1"
-            >
-              <p class="px-2 pt-1 pb-1 text-xs text-muted break-words">{l("In %{group}", group: @context_group.group_name)}</p>
-              <button
-                :if={@search_term == ""}
-                type="button"
-                data-role="post_in_whole_group"
-                phx-click="Bonfire.UI.Common.SmartInput:pick_context"
-                phx-value-id={@context_group.group_id}
-                phx-target={@event_target || "#smart_input"}
-                aria-pressed={"#{not topic_selected?(@context_group)}"}
-                class="flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector px-2 py-1.5 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-ring"
-              >
-                <#Icon iconify="ph:users-three-duotone" class="size-4 shrink-0 text-primary" />
-                {l("Whole group")}
-              </button>
-              <button
-                :for={topic <- topics}
-                type="button"
-                data-audience-topic={id(topic)}
-                phx-click="Bonfire.UI.Common.SmartInput:pick_context"
-                phx-value-id={id(topic)}
-                phx-target={@event_target || "#smart_input"}
-                aria-pressed={"#{@context_group.id == id(topic)}"}
-                class="flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector py-1.5 pl-6 pr-2 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-ring"
-              >
-                <#Icon iconify="ph:chats-circle-duotone" class="size-4 shrink-0 text-primary" />
-                <span class="min-w-0 break-words">{topic_name(topic)}</span>
-              </button>
-            </div>
-        {/case}
-        <button
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <Bonfire.UI.Common.MenuChoiceLive
           :if={@mode == :destination}
-          type="button"
-          data-role="post_in_profile"
-          phx-click="Bonfire.UI.Common.SmartInput:select_personal_destination"
-          phx-target={@event_target || "#smart_input"}
-          aria-pressed={"#{is_nil(@context_group)}"}
-          class="flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector px-2 py-1.5 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 focus-ring"
-        >
-          <#Icon iconify="ph:user-circle-fill" class="size-4 text-primary" />
-          {l("Your profile")}
-        </button>
-        <p :if={@mode == :destination} class="px-2 py-1 text-xs text-muted">{l("Who can see the post depends on its visibility.")}</p>
+          icon="ph:user-circle-fill"
+          label={l("Your profile")}
+          selected?={is_nil(@context_group)}
+          event="Bonfire.UI.Common.SmartInput:select_personal_destination"
+          event_target={@event_target || "#smart_input"}
+          opts={["data-role": "post_in_profile"]}
+        />
 
         <p :if={@options != []} class="px-2 py-1 text-xs text-muted">{l("Audiences")}</p>
-        <button
+        <Bonfire.UI.Common.MenuChoiceLive
           :for={{audience_id, meta} <- @options}
-          type="button"
-          data-audience-preset={audience_id}
-          aria-pressed={"#{Bonfire.UI.Boundaries.GeneralAccessListLive.matches?(@to_boundaries, audience_id)}"}
-          phx-click="Bonfire.UI.Common.SmartInput:select_audience"
-          phx-value-id={audience_id}
-          phx-target={@event_target || "#smart_input"}
-          class="flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector px-2 py-1.5 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-ring"
-        >
-          <Iconify.iconify
-            icon={e(meta, :icon, nil) || "ph:users-duotone"}
-            class="size-4 shrink-0 text-primary"
-          />
-          <span class="min-w-0 break-words">{e(meta, :label, nil) || e(meta, :name, nil)}</span>
-        </button>
+          icon={e(meta, :icon, nil) || "ph:users-duotone"}
+          label={audience_name(meta)}
+          description={e(meta, :description, nil)}
+          selected?={Bonfire.UI.Boundaries.GeneralAccessListLive.matches?(@to_boundaries, audience_id)}
+          event="Bonfire.UI.Common.SmartInput:select_audience"
+          value={audience_id}
+          event_target={@event_target || "#smart_input"}
+          opts={["data-audience-preset": audience_id]}
+        />
 
         <p :if={@circles != []} class="px-2 pt-2 pb-1 text-xs text-muted">{l("Your circles · can see and participate")}</p>
-        <button
+        <Bonfire.UI.Common.MenuChoiceLive
           :for={circle <- @circles}
-          type="button"
-          data-audience-circle={circle.id}
-          aria-pressed={"#{circle_selected?(@to_circles, circle.id)}"}
-          phx-click="Bonfire.UI.Common.SmartInput:toggle_audience_circle"
-          phx-value-id={circle.id}
-          phx-target={@event_target || "#smart_input"}
-          class="group flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector px-2 py-1.5 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-ring"
-        >
-          <#Icon iconify="ph:circles-three" class="size-4 shrink-0 text-primary" />
-          <span class="min-w-0 grow break-words">{e(circle, :named, :name, "")}</span>
-          <#Icon iconify="ph:check" class="size-4 invisible group-aria-pressed:visible" />
-        </button>
+          keep_open
+          icon="ph:circles-three"
+          label={e(circle, :named, :name, "")}
+          selected?={circle_selected?(@to_circles, circle.id)}
+          event="Bonfire.UI.Common.SmartInput:toggle_audience_circle"
+          value={circle.id}
+          event_target={@event_target || "#smart_input"}
+          opts={["data-audience-circle": circle.id]}
+        />
 
-        <p :if={@groups != []} class="px-2 pt-2 pb-1 text-xs text-muted">{l("Joined groups")}</p>
-        <button
-          :for={group <- @groups}
-          type="button"
-          data-audience-group={group.id}
-          aria-pressed={"#{e(@context_group, :group_id, nil) == group.id}"}
-          phx-click="Bonfire.UI.Common.SmartInput:select_audience_group"
-          phx-value-id={group.id}
-          phx-target={@event_target || "#smart_input"}
-          class="flex w-full min-h-11 sm:min-h-10 items-center gap-2 rounded-selector px-2 py-1.5 text-sm text-left hover:bg-base-200 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-ring"
-        >
-          <#Icon iconify="ph:users-three-duotone" class="size-4 shrink-0 text-primary" />
-          <span class="min-w-0 break-words">{group.name}</span>
-        </button>
+        {#if @mode == :destination and @audiences}
+          {#case listed_groups(@groups, @context_group)}
+            {#match []}
+            {#match groups}
+              <div class="my-1 border-t border-divider" />
+              {#for group <- groups}
+                <Bonfire.UI.Boundaries.PostInGroupLive
+                  id={@id <> "_" <> id(group)}
+                  group={group}
+                  name={category_name(group)}
+                  topics={group_topics(group, @topics, @context_group)}
+                  context_group={@context_group}
+                  event_target={@event_target || "#smart_input"}
+                />
+              {/for}
+          {/case}
+          <Bonfire.UI.Common.LoadMoreLive
+            live_handler={Bonfire.UI.Boundaries.AudiencePickerLive}
+            dom_id_suffix={@id}
+            page_info={@groups_page}
+            infinite_scroll
+            hide_if_no_more
+            hide_guest_fallback
+            target={@myself}
+            opts={%{"data-keep-open": "true"}}
+          />
+        {/if}
 
         <p
-          :if={@audiences != nil and @options == [] and @groups == [] and @circles == []}
+          :if={@search_term != "" and @options == [] and @circles == []}
           role="status"
           class="p-3 text-sm text-muted"
         >
-          {if @mode == :destination, do: l("No matching joined groups"), else: l("No matching audiences")}
+          {l("No matching audiences")}
         </p>
-        <p :if={@more_groups?} class="p-2 text-xs text-muted">{l("Keep typing to narrow the group results.")}</p>
       </div>
 
       <div :if={slot_assigned?(:default)} class="mt-1 shrink-0 border-t border-divider pt-1">

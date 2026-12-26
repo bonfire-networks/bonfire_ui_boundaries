@@ -1108,7 +1108,7 @@ defmodule Bonfire.Boundaries.LiveHandler do
       field: :to_boundaries,
       description: e(acl, :stereotyped, :named, :name, nil),
       name: l("Follows"),
-      icon: "ph:circle-duotone"
+      icon: "ph:eye-duotone"
     }
   end
 

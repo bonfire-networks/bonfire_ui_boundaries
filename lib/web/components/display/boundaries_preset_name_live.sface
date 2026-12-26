@@ -42,8 +42,13 @@
             {#case e(name, :named, nil) || e(name, :name, nil) || name}
               {#match "Mentions"}
                 <span class="text-base">@</span>
-              {#match _}
-                <#Icon iconify="fluent:door-tag-20-filled" class={@icon_class} />
+              {#match label}
+                {!-- a preset's name comes translated, a circle's as stored --}
+                {#if label in ["Follows", l("Follows")]}
+                  <#Icon iconify="ph:eye-duotone" class={@icon_class} />
+                {#else}
+                  <#Icon iconify="fluent:door-tag-20-filled" class={@icon_class} />
+                {/if}
             {/case}
           {#match icon}
             <Iconify.iconify icon={icon} class={@icon_class} />

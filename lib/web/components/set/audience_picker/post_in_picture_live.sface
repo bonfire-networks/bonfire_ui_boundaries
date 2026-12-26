@@ -1,0 +1,14 @@
+{#if Bonfire.UI.Boundaries.AudiencePickerLive.avatar_as_tile?(@group)}
+  <Bonfire.UI.Common.NavTileLive
+    object={@group}
+    name={Bonfire.UI.Boundaries.AudiencePickerLive.category_name(@group)}
+  />
+{#else}
+  <Bonfire.UI.Common.GroupAvatarLive
+    object={@group}
+    name={Bonfire.UI.Boundaries.AudiencePickerLive.category_name(@group)}
+    size={20}
+    lazy
+    image_class="size-5 shrink-0 rounded-[5px] object-cover"
+  />
+{/if}

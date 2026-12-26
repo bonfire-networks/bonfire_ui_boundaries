@@ -1,0 +1,52 @@
+<div id={@id} class="group/branch">
+  <div class="relative">
+    <Bonfire.UI.Common.MenuChoiceLive
+      label={@name}
+      selected?={e(@context_group, :id, nil) == id(@group)}
+      arrow_room={@topics != []}
+      event="Bonfire.UI.Common.SmartInput:select_audience_group"
+      value={id(@group)}
+      event_target={@event_target}
+      opts={["data-audience-group": id(@group)]}
+    >
+      <:visual>
+        <Bonfire.UI.Boundaries.PostInPictureLive group={@group} />
+      </:visual>
+    </Bonfire.UI.Common.MenuChoiceLive>
+    <button
+      :if={@topics != []}
+      type="button"
+      aria-label={l("Topics in %{group}", group: @name)}
+      aria-expanded={to_string(e(@context_group, :group_id, nil) == id(@group))}
+      aria-controls={@id <> "_topics"}
+      data-group-topics={id(@group)}
+      data-keep-open="true"
+      phx-click={JS.toggle_attribute({"aria-expanded", "true", "false"})}
+      class="group/arrow absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-selector text-muted hover:bg-base-300 focus-ring focus-visible:-outline-offset-2!"
+    >
+      <#Icon
+        iconify="carbon:chevron-right"
+        class="size-4 transition-transform duration-150 motion-reduce:transition-none group-aria-expanded/arrow:rotate-90"
+      />
+    </button>
+  </div>
+  {!-- the arrow's aria-expanded is the only state: it survives patches, and this follows it --}
+  <div
+    :if={@topics != []}
+    id={@id <> "_topics"}
+    role="group"
+    aria-label={l("Topics in %{group}", group: @name)}
+    class="hidden group-has-[[aria-expanded=true]]/branch:block"
+  >
+    <Bonfire.UI.Common.MenuChoiceLive
+      :for={topic <- @topics}
+      nested
+      label={Bonfire.UI.Boundaries.AudiencePickerLive.category_name(topic)}
+      selected?={e(@context_group, :id, nil) == id(topic)}
+      event="Bonfire.UI.Common.SmartInput:select_audience_group"
+      value={id(topic)}
+      event_target={@event_target}
+      opts={["data-audience-topic": id(topic)]}
+    />
+  </div>
+</div>
